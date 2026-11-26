@@ -1,0 +1,348 @@
+/**
+ * Official MotherWood Toys Product Catalogue Data
+ * Source: public/catalogue/MotherWoodCatalogue.pdf (9-page official catalogue)
+ *
+ * Note: All specifications, prices, codes, descriptions, and photographs
+ * are preserved verbatim from the official catalogue. Conflicting or
+ * ambiguous specifications are flagged in `specNotes` for business confirmation.
+ */
+
+export const PRODUCTS = [
+  {
+    slug: "koala-swing",
+    code: "MW-KS001",
+    name: "Koala Swing",
+    cataloguePage: 2,
+    category: "Swings & Movement",
+    price: 490,
+    currency: "₹",
+    ageRecommendation: "18+",
+    ageNote: "Catalogue badge states '18+' (units not specified; likely 18+ months — confirm with business)",
+    dimensions: "45 × 30 × 2.5 cm (18 × 12 × 1 in)",
+    material: "pine wood (spec list) / solid Malai Vembu wood (description)",
+    weightCapacity: "Up to 20 kg",
+    includes: "Premium ceiling hook & strong cotton rope",
+    finish: "Child-safe, non-toxic natural finish",
+    suitableFor: "Indoor & Outdoor Use",
+    description:
+      "The Koala Swing is designed to bring the joy of swinging into your child's everyday routine. Handcrafted from solid Malai Vembu wood, it features a smooth, child-safe finish and a sturdy construction built for years of use. Swinging naturally strengthens balance, coordination, and confidence while encouraging active, screen-free play. Complete with a premium ceiling hook and durable cotton rope, the Koala Swing is easy to install and perfect for both indoor and outdoor spaces.",
+    images: [
+      {
+        src: "/images/products/koala-swing/koala-swing-1.jpg",
+        alt: "Child holding onto the MotherWood Koala Swing outdoors",
+        width: 1079,
+        height: 1618,
+      },
+      {
+        src: "/images/products/koala-swing/koala-swing-2.jpg",
+        alt: "Child swinging on the MotherWood Koala Swing",
+        width: 813,
+        height: 1219,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-KS001" },
+      { label: "Dimensions", value: "45 × 30 × 2.5 cm (18 × 12 × 1 in)" },
+      { label: "Material", value: "pine wood (spec list) / Malai Vembu wood (description)" },
+      { label: "Weight Capacity", value: "Up to 20 kg" },
+      { label: "Includes", value: "Premium ceiling hook & strong cotton rope" },
+      { label: "Finish", value: "Child-safe, non-toxic natural finish" },
+      { label: "Suitable for", value: "Indoor & Outdoor Use" },
+      { label: "Age Recommendation", value: "18+" },
+    ],
+    specConflicts: [
+      "Material conflict: description states 'solid Malai Vembu wood' while specification list states 'pine wood'.",
+      "Dimensions '45 × 30 × 2.5 cm (18 × 12 × 1 in)' match the Montessori Inspired Swing seat board and may need confirmation for this trapeze bar swing.",
+      "Age badge reads '18+' without unit (likely 18+ months).",
+    ],
+  },
+  {
+    slug: "montessori-inspired-swing",
+    code: "MW-MS001",
+    name: "Montessori Inspired Swing",
+    cataloguePage: 3,
+    category: "Swings & Movement",
+    price: 1450,
+    currency: "₹",
+    ageRecommendation: "18+",
+    ageNote: "Catalogue badge states '18+' (units not specified; likely 18+ months — confirm with business)",
+    dimensions: "45 × 30 × 2.5 cm (18 × 12 × 1 in); Rope height: 5.5 feet",
+    material: "Solid Malai Vembu Wood",
+    weightCapacity: "Up to 30 kg",
+    includes: "Premium ceiling hook & strong cotton rope",
+    finish: "Child-safe, non-toxic natural finish",
+    suitableFor: "Indoor & Outdoor Use",
+    description:
+      "A Montessori-inspired wooden swing that encourages children to move freely while developing balance, coordination, and confidence through active play. Handcrafted from solid Malai Vembu wood with a child-safe finish, it is built for durability and everyday use. The swing comes complete with a premium ceiling hook and strong cotton rope for secure installation, making it an ideal choice for both indoor and outdoor play.",
+    images: [
+      {
+        src: "/images/products/montessori-swing/montessori-swing-1.jpg",
+        alt: "Child seated on the MotherWood Montessori Inspired Swing reading a book",
+        width: 896,
+        height: 1344,
+      },
+      {
+        src: "/images/products/montessori-swing/montessori-swing-2.png",
+        alt: "MotherWood Montessori Inspired Swing crafted from solid Malai Vembu wood",
+        width: 517,
+        height: 775,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-MS001" },
+      { label: "Dimensions", value: "45 × 30 × 2.5 cm (18 × 12 × 1 in)" },
+      { label: "Rope Height", value: "5.5 feet (diagram)" },
+      { label: "Material", value: "Solid Malai Vembu Wood" },
+      { label: "Weight Capacity", value: "Up to 30 kg" },
+      { label: "Includes", value: "Premium ceiling hook & strong cotton rope" },
+      { label: "Finish", value: "Child-safe, non-toxic natural finish" },
+      { label: "Suitable for", value: "Indoor & Outdoor Use" },
+      { label: "Age Recommendation", value: "18+" },
+    ],
+    specConflicts: [
+      "Age badge reads '18+' without unit (likely 18+ months).",
+    ],
+  },
+  {
+    slug: "play-gym",
+    code: "MW-PG001",
+    name: "Play Gym",
+    cataloguePage: 4,
+    category: "Infant & Sensory",
+    price: 2400,
+    currency: "₹",
+    ageRecommendation: "3+ m",
+    dimensions: "24 × 24 × 18 inches",
+    material: "Handcrafted wood (species not specified in catalogue)",
+    includes: "Foldable A-frame structure; high-contrast hanging toys and natural wooden teethers",
+    description:
+      "A beautifully handcrafted wooden play gym designed to encourage sensory exploration and early development. Featuring high-contrast hanging toys and natural wooden teethers, it keeps babies engaged while supporting visual tracking, reaching, grasping, and motor skill development from the very first months.",
+    images: [
+      {
+        src: "/images/products/play-gym/play-gym-1.jpg",
+        alt: "MotherWood Play Gym with high-contrast hanging toys and wooden teethers",
+        width: 896,
+        height: 1344,
+      },
+      {
+        src: "/images/products/play-gym/play-gym-2.jpg",
+        alt: "MotherWood Play Gym foldable A-frame wooden structure",
+        width: 1344,
+        height: 1836,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-PG001" },
+      { label: "Dimensions", value: "24 × 24 × 18 inches" },
+      { label: "Structure", value: "Foldable A-frame structure" },
+      { label: "Age Recommendation", value: "3+ m" },
+    ],
+    specConflicts: [],
+  },
+  {
+    slug: "balance-beam",
+    code: "MW-BB001",
+    name: "Balance Beam",
+    cataloguePage: 5,
+    category: "Swings & Movement",
+    price: 6950,
+    currency: "₹",
+    ageRecommendation: "18+",
+    ageNote: "Catalogue badge states '18+' (units not specified; likely 18+ months — confirm with business)",
+    dimensions: "Plank: 60 × 9.5 cm; Brick: 20 cm Width (L × B × H in cm)",
+    material: "Solid Malai Vembu wood",
+    weightCapacity: "Supports up to 60 kg",
+    includes: "8 Planks & 8 Bricks",
+    description:
+      "A versatile modular balance beam designed to inspire active, open-ended play while enhancing balance, coordination, and confidence. The interlocking planks and bricks allow children to create endless pathways, encouraging creativity and gross motor skill development. Handcrafted from solid Malai Vembu wood with smooth, child-safe edges, it is built to provide years of safe and engaging play.",
+    images: [
+      {
+        src: "/images/products/balance-beam/balance-beam-1.jpg",
+        alt: "Child walking across the MotherWood modular Balance Beam",
+        width: 896,
+        height: 1344,
+      },
+      {
+        src: "/images/products/balance-beam/balance-beam-2.jpg",
+        alt: "Close-up of interlocking solid wood planks and bricks on the MotherWood Balance Beam",
+        width: 1078,
+        height: 1635,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-BB001" },
+      { label: "Plank Dimensions", value: "60 × 9.5 cm" },
+      { label: "Brick Dimensions", value: "20 cm Width" },
+      { label: "Contents", value: "8 Planks & 8 Bricks" },
+      { label: "Material", value: "Solid Malai Vembu wood" },
+      { label: "Weight Capacity", value: "Supports up to 60 kg" },
+      { label: "Age Recommendation", value: "18+" },
+    ],
+    specConflicts: [
+      "Age badge reads '18+' without unit (likely 18+ months).",
+      "Full L × B × H measurements for Plank thickness and Brick length/height are not listed in the catalogue.",
+    ],
+  },
+  {
+    slug: "motherwood-cubes-and-planks",
+    code: "MW-PC001",
+    name: "Motherwood Cubes & Planks",
+    cataloguePage: 6,
+    category: "Open-Ended Building",
+    price: 899,
+    currency: "₹",
+    ageRecommendation: "12+",
+    ageNote: "Catalogue badge states '12+' (units not specified; likely 12+ months — confirm with business)",
+    dimensions: "Plank: 12 × 1.75 × 0.75 in; Cube: 1.5 × 1.5 × 1.5 in",
+    material: "High-quality, non-toxic wood",
+    includes: "20 Cubes & 8 Planks",
+    description:
+      "An open-ended wooden play set designed to spark creativity and imagination through endless building possibilities. From towers and bridges to castles and roads, children can create freely while developing problem-solving skills, spatial awareness, focus, and imaginative thinking. Handcrafted from high-quality, non-toxic wood, it offers a safe, sustainable, and meaningful play experience for growing minds.",
+    images: [
+      {
+        src: "/images/products/cubes-and-planks/cubes-and-planks-1.jpg",
+        alt: "Child building a tall tower with Motherwood Cubes & Planks",
+        width: 672,
+        height: 896,
+      },
+      {
+        src: "/images/products/cubes-and-planks/cubes-and-planks-2.jpg",
+        alt: "Balanced architectural structure built from Motherwood Cubes & Planks",
+        width: 648,
+        height: 1152,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-PC001" },
+      { label: "Plank Dimensions", value: "12 × 1.75 × 0.75 in" },
+      { label: "Cube Dimensions", value: "1.5 × 1.5 × 1.5 in" },
+      { label: "Contents", value: "20 Cubes & 8 Planks" },
+      { label: "Material", value: "High-quality, non-toxic wood" },
+      { label: "Age Recommendation", value: "12+" },
+    ],
+    specConflicts: [
+      "Age badge reads '12+' without unit (likely 12+ months).",
+    ],
+  },
+  {
+    slug: "motherwood-disc-swing",
+    code: "MW-DS001",
+    name: "Motherwood Disc Swing",
+    cataloguePage: 7,
+    category: "Swings & Movement",
+    price: 890,
+    currency: "₹",
+    ageRecommendation: "3y",
+    dimensions: "11.5-inch Diameter",
+    material: "Solid Malai Vembu wood",
+    includes: "Strong cotton rope",
+    finish: "Smooth, rounded child-safe edges",
+    suitableFor: "Indoor & Outdoor Play",
+    description:
+      "A versatile wooden disc swing designed to encourage active, open-ended play while developing balance, coordination, grip strength, and confidence. Handcrafted from premium Malai Vembu wood with smooth, child-safe edges, it can be used for swinging, climbing, or as part of an obstacle course. Suitable for both indoor and outdoor play, it provides endless opportunities for movement, exploration, and screen-free fun.",
+    images: [
+      {
+        src: "/images/products/disc-swing/disc-swing-1.jpg",
+        alt: "Child swinging on the Motherwood Disc Swing outdoors",
+        width: 672,
+        height: 896,
+      },
+      {
+        src: "/images/products/disc-swing/disc-swing-2.png",
+        alt: "Motherwood Disc Swing solid wooden seat with strong cotton rope",
+        width: 672,
+        height: 896,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-DS001" },
+      { label: "Dimensions", value: "11.5-inch Diameter" },
+      { label: "Material", value: "Solid Malai Vembu wood" },
+      { label: "Includes", value: "Strong cotton rope" },
+      { label: "Edges", value: "Smooth, rounded child-safe edges" },
+      { label: "Suitable for", value: "Indoor & Outdoor Play" },
+      { label: "Age Recommendation", value: "3y" },
+    ],
+    specConflicts: [],
+  },
+  {
+    slug: "hot-wheels-display-case",
+    code: "MW-HW001",
+    name: "Hot Wheels Display Case",
+    cataloguePage: 8,
+    category: "Display & Pretend Play",
+    price: 2340,
+    currency: "₹",
+    ageRecommendation: null,
+    dimensions: "60 × 36 × 4 cm",
+    material: "Solid wood",
+    includes: "36 Compartments (10 × 6 cm each)",
+    suitableFor: "Wall-mount or tabletop display",
+    description:
+      "A handcrafted wooden display case designed to organize, protect, and showcase your Hot Wheels collection. Featuring 36 perfectly sized compartments, it keeps each car neatly displayed while adding a premium touch to any room. Suitable for wall mounting or tabletop display, it's a must-have for collectors of all ages.",
+    images: [
+      {
+        src: "/images/products/hot-wheels-display-case/hot-wheels-display-case-1.jpg",
+        alt: "MotherWood Hot Wheels Display Case filled with 36 die-cast cars",
+        width: 820,
+        height: 615,
+      },
+      {
+        src: "/images/products/hot-wheels-display-case/hot-wheels-display-case-2.jpg",
+        alt: "Empty handcrafted solid wood Hot Wheels Display Case showing 36 compartments",
+        width: 1461,
+        height: 1096,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-HW001" },
+      { label: "Dimensions", value: "60 × 36 × 4 cm" },
+      { label: "Compartments", value: "36 Compartments (10 × 6 cm each)" },
+      { label: "Material", value: "Solid wood" },
+      { label: "Mounting", value: "Wall-mount or tabletop display" },
+      { label: "Age Recommendation", value: "Not specified in catalogue (description: collectors of all ages)" },
+    ],
+    specConflicts: [],
+  },
+  {
+    slug: "doll-house",
+    code: "MW-DH001",
+    name: "Doll House",
+    cataloguePage: 9,
+    category: "Display & Pretend Play",
+    price: 7600,
+    currency: "₹",
+    ageRecommendation: "2+ y",
+    dimensions: "4 × 4 ft",
+    material: "Handcrafted wood (species not specified in catalogue)",
+    suitableFor: "Spacious design for immersive pretend play",
+    description:
+      "A beautifully handcrafted wooden doll house designed to inspire imaginative play, creativity, and storytelling. Its spacious design encourages children to explore, create, and enjoy hours of open-ended play.",
+    images: [
+      {
+        src: "/images/products/doll-house/doll-house-1.jpg",
+        alt: "MotherWood 4x4 ft handcrafted Wooden Doll House",
+        width: 864,
+        height: 1152,
+      },
+      {
+        src: "/images/products/doll-house/doll-house-2.jpg",
+        alt: "Child playing with wooden peg dolls inside the MotherWood Doll House",
+        width: 540,
+        height: 960,
+      },
+    ],
+    specs: [
+      { label: "Product Code", value: "MW-DH001" },
+      { label: "Dimensions", value: "4 × 4 ft" },
+      { label: "Design", value: "Spacious design for immersive pretend play" },
+      { label: "Age Recommendation", value: "2+ y" },
+    ],
+    specConflicts: [],
+  },
+];
+
+export function getProductBySlug(slug) {
+  return PRODUCTS.find((p) => p.slug === slug) || null;
+}
+
