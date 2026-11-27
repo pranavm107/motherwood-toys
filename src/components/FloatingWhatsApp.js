@@ -11,6 +11,11 @@ import {
 export default function FloatingWhatsApp() {
   const pathname = usePathname();
   const settings = useSiteSettings();
+
+  if (pathname === "/admin" || pathname?.startsWith("/admin/")) {
+    return null;
+  }
+
   const isProductDetail = pathname?.startsWith("/products/");
 
   return (
