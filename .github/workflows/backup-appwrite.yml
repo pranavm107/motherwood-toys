@@ -5,8 +5,8 @@ name: Appwrite Encrypted Backup
 # are configured and live backup/restore verification succeeds.
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "0 20 * * *" # Daily at 20:00 UTC (01:30 AM IST)
+    schedule:
+      - cron: "0 20 * * *" # Daily at 20:00 UTC (01:30 AM IST)
 
 concurrency:
   group: motherwood-appwrite-backup
