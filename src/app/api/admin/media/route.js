@@ -16,9 +16,17 @@ export async function GET(request) {
     const result = await listMediaFiles({ category, limit });
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
+    const isValidationError =
+      error?.message?.includes("Invalid") ||
+      error?.message?.includes("category");
     return NextResponse.json(
-      { ok: false, error: error.message || "Unable to list media files." },
-      { status: 400 }
+      {
+        ok: false,
+        error: isValidationError
+          ? error.message
+          : "Unable to list media files.",
+      },
+      { status: isValidationError ? 400 : 500 }
     );
   }
 }
@@ -52,7 +60,10 @@ export async function POST(request) {
       error.message?.includes("extension");
 
     return NextResponse.json(
-      { ok: false, error: error.message || "Upload failed." },
+      {
+        ok: false,
+        error: isValidationError ? error.message : "Upload failed.",
+      },
       { status: isValidationError ? 400 : 500 }
     );
   }

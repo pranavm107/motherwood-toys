@@ -17,6 +17,7 @@ export async function GET(request, { params }) {
       headers: {
         "Content-Type": metadata.mimeType || "application/octet-stream",
         "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
