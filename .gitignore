@@ -32,9 +32,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+.env.local*
 
 # vercel
 .vercel
+
+# backups & encrypted archives
+/backups
+*.enc
+*.manifest.json
 
 # typescript
 *.tsbuildinfo

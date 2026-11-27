@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Play, ArrowUpRight } from "lucide-react";
 import InstagramIcon from "@/components/InstagramIcon";
@@ -8,6 +9,51 @@ import { SITE_CONFIG } from "@/config/site";
 import { FadeIn } from "@/components/MotionPrimitives";
 
 export default function InstagramSection() {
+  const [livePosts, setLivePosts] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/instagram")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        if (data.ok && Array.isArray(data.posts) && data.posts.length > 0) {
+          setLivePosts(data.posts);
+        }
+      })
+      .catch(() => {
+        // Keep curated fallback if Appwrite is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const cards =
+    livePosts.length > 0
+      ? livePosts.map((post) => ({
+          id: post.$id,
+          title: post.contentType === "REEL" ? "Watch Reel" : "View Post",
+          caption: post.caption || "Handcrafted wooden moments from @motherwood_toys",
+          isReel: post.contentType === "REEL",
+          image:
+            post.imageUrl ||
+            "/images/products/montessori-swing/montessori-swing-1.jpg",
+          alt:
+            post.caption ||
+            `MotherWood Toys Instagram ${post.contentType === "REEL" ? "Reel" : "Post"}`,
+          postUrl: post.postUrl,
+        }))
+      : INSTAGRAM_FEED.map((item) => ({
+          id: item.id,
+          title: item.title,
+          caption: item.caption,
+          isReel: item.mediaType === "reel",
+          image: item.image,
+          alt: item.alt,
+          postUrl: item.postUrl,
+        }));
+
   return (
     <section
       id="instagram"
@@ -45,12 +91,13 @@ export default function InstagramSection() {
 
         {/* Horizontal Swipe on Mobile / 6-Card Editorial Row on Desktop */}
         <div className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
-          {INSTAGRAM_FEED.map((item) => (
+          {cards.map((item) => (
             <a
               key={item.id}
               href={item.postUrl}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={`${item.isReel ? "Instagram Reel" : "Instagram Post"}: ${item.caption}`}
               className="group relative w-[58vw] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#E6DDD0] bg-[#35251D] sm:w-[34vw] lg:w-auto"
             >
               <div className="relative aspect-[3/4] w-full overflow-hidden">
@@ -65,7 +112,7 @@ export default function InstagramSection() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#252821]/85 via-[#252821]/10 to-transparent" />
 
-                {item.mediaType === "reel" && (
+                {item.isReel && (
                   <span
                     aria-label="Instagram Reel"
                     className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#35251D] shadow-xs backdrop-blur-xs"

@@ -4,8 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { HeroReveal } from "@/components/MotionPrimitives";
+import { useSiteSettings } from "@/components/SiteSettingsProvider";
 
 export default function HeroSection() {
+  const settings = useSiteSettings();
+  const heroHeading = settings.hero_heading || "Little Hands. Big Imagination.";
+  const heroDescription =
+    settings.hero_description ||
+    "Thoughtfully handcrafted wooden toys that inspire movement, creativity and meaningful play.";
+  const primaryCtaText = settings.primary_cta_text || "Explore Our Collection";
+  const primaryCtaUrl = settings.primary_cta_url || "#collection";
+  const secondaryCtaText =
+    settings.secondary_cta_text || "Create Your Custom Design";
+  const secondaryCtaUrl = settings.secondary_cta_url || "#custom-creations";
   return (
     <section className="relative overflow-hidden border-b border-[#E6DDD0] bg-[#F8F5EF]">
       <div className="mx-auto grid max-w-7xl items-center gap-5 px-4 pb-9 pt-4 sm:gap-8 sm:px-6 sm:pt-8 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
@@ -72,34 +83,31 @@ export default function HeroSection() {
 
           <HeroReveal delay={0.06}>
             <h1 className="font-serif text-[2rem] leading-[1.08] tracking-tight text-[#35251D] sm:text-5xl lg:text-[3.6rem]">
-              Little Hands.
-              <br />
-              <span className="text-[#405B45]">Big Imagination.</span>
+              {heroHeading}
             </h1>
           </HeroReveal>
 
           <HeroReveal delay={0.12}>
             <p className="max-w-lg text-sm leading-relaxed text-[#4A3B32] sm:text-lg">
-              Thoughtfully handcrafted wooden toys that inspire movement,
-              creativity and meaningful play.
+              {heroDescription}
             </p>
           </HeroReveal>
 
           <HeroReveal delay={0.18}>
             <div className="flex flex-col gap-2.5 pt-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:pt-1">
               <a
-                href="#collection"
+                href={primaryCtaUrl}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#405B45] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#324937] sm:px-7 sm:py-3.5"
               >
-                Explore Our Collection
+                {primaryCtaText}
                 <ArrowRight className="h-4 w-4" />
               </a>
 
               <a
-                href="#custom-creations"
+                href={secondaryCtaUrl}
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-[#C69A6B] bg-white px-6 py-3 text-sm font-semibold text-[#35251D] transition-all hover:bg-[#F0E9DE] sm:px-7 sm:py-3.5"
               >
-                Create Your Custom Design
+                {secondaryCtaText}
               </a>
             </div>
           </HeroReveal>

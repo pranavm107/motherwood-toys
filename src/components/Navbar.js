@@ -6,7 +6,11 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageCircle, Menu, X, Download } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
-import { getWhatsAppUrl, trackWhatsAppEnquiry } from "@/lib/whatsapp";
+import { trackWhatsAppEnquiry } from "@/lib/whatsapp";
+import {
+  getDynamicWhatsAppUrl,
+  useSiteSettings,
+} from "@/components/SiteSettingsProvider";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -19,6 +23,9 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const settings = useSiteSettings();
+  const brandName = settings.business_name || SITE_CONFIG.name;
+  const whatsappUrl = getDynamicWhatsAppUrl(settings);
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#E6DDD0] bg-[#F8F5EF]/95 backdrop-blur-md">
@@ -37,7 +44,7 @@ export default function Navbar() {
           </div>
           <div className="flex flex-col">
             <span className="font-serif text-lg font-normal tracking-tight text-[#35251D] sm:text-xl">
-              {SITE_CONFIG.name}
+              {brandName}
             </span>
             <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#405B45]">
               {SITE_CONFIG.tagline}
@@ -64,7 +71,7 @@ export default function Navbar() {
         {/* Desktop WhatsApp CTA */}
         <div className="hidden items-center gap-2.5 lg:flex">
           <a
-            href={getWhatsAppUrl()}
+            href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackWhatsAppEnquiry("navbar_desktop")}
@@ -78,7 +85,7 @@ export default function Navbar() {
         {/* Mobile Controls */}
         <div className="flex items-center gap-2 lg:hidden">
           <a
-            href={getWhatsAppUrl()}
+            href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackWhatsAppEnquiry("navbar_mobile")}
@@ -134,7 +141,7 @@ export default function Navbar() {
                   Download Official Catalogue
                 </a>
                 <a
-                  href={getWhatsAppUrl()}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => {

@@ -3,8 +3,11 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import AnnouncementBanner from "@/components/AnnouncementBanner";
+import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { MotionProvider } from "@/components/MotionPrimitives";
 import { SITE_CONFIG } from "@/config/site";
+import { getCachedPublicSettings } from "@/lib/appwrite/cachedSettings";
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-dm-serif",
@@ -18,48 +21,61 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
-  ),
-  title: {
-    default: `${SITE_CONFIG.name} | ${SITE_CONFIG.tagline}`,
-    template: `%s | ${SITE_CONFIG.name}`,
-  },
-  description: SITE_CONFIG.description,
-  openGraph: {
-    title: `${SITE_CONFIG.name} — Handcrafted Wooden Toys`,
-    description: SITE_CONFIG.description,
-    images: [
-      {
-        url: SITE_CONFIG.logo,
-        width: 1080,
-        height: 1080,
-        alt: `${SITE_CONFIG.name} Official Logo`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${SITE_CONFIG.name} | ${SITE_CONFIG.tagline}`,
-    description: SITE_CONFIG.description,
-    images: [SITE_CONFIG.logo],
-  },
-};
+export async function generateMetadata() {
+  const settings = await getCachedPublicSettings();
+  const title = settings.seo_title || `${SITE_CONFIG.name} | ${SITE_CONFIG.tagline}`;
+  const description = settings.seo_description || SITE_CONFIG.description;
+  const ogTitle = settings.og_title || `${SITE_CONFIG.name} — Handcrafted Wooden Toys`;
+  const ogDescription = settings.og_description || description;
 
-export default function RootLayout({ children }) {
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+    ),
+    title: {
+      default: title,
+      template: `%s | ${settings.business_name || SITE_CONFIG.name}`,
+    },
+    description,
+    openGraph: {
+      title: ogTitle,
+      description: ogDescription,
+      images: [
+        {
+          url: SITE_CONFIG.logo,
+          width: 1080,
+          height: 1080,
+          alt: `${settings.business_name || SITE_CONFIG.name} Official Logo`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description: ogDescription,
+      images: [SITE_CONFIG.logo],
+    },
+  };
+}
+
+export default async function RootLayout({ children }) {
+  const settings = await getCachedPublicSettings();
+
   return (
     <html
       lang="en"
       className={`${dmSerif.variable} ${dmSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[#F8F5EF] text-[#252821]">
-        <MotionProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <FloatingWhatsApp />
-        </MotionProvider>
+        <SiteSettingsProvider initialSettings={settings}>
+          <MotionProvider>
+            <AnnouncementBanner />
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <FloatingWhatsApp />
+          </MotionProvider>
+        </SiteSettingsProvider>
       </body>
     </html>
   );

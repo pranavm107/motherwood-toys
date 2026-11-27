@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
+  Loader2,
+  Send,
 } from "lucide-react";
 import { FadeIn } from "@/components/MotionPrimitives";
 import { getCustomDesignEnquiryUrl, trackWhatsAppEnquiry } from "@/lib/whatsapp";
@@ -29,6 +31,7 @@ export default function CustomCreationsSection() {
   const [formData, setFormData] = useState({
     name: "",
     whatsapp: "",
+    email: "",
     category: CUSTOM_CATEGORIES[0],
     description: "",
     budget: "",
@@ -37,7 +40,9 @@ export default function CustomCreationsSection() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [fileError, setFileError] = useState("");
   const [formError, setFormError] = useState("");
-  const [submittedNotice, setSubmittedNotice] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [savedEnquiry, setSavedEnquiry] = useState(null);
+  const [lastSubmittedData, setLastSubmittedData] = useState(null);
 
   const handleFileChange = (e) => {
     const selected = e.target.files?.[0];
@@ -65,24 +70,63 @@ export default function CustomCreationsSection() {
     setFileError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
-    setSubmittedNotice(false);
+    setSavedEnquiry(null);
 
     if (!formData.name.trim() || !formData.whatsapp.trim() || !formData.description.trim()) {
       setFormError("Please fill in your name, WhatsApp number, and design description.");
       return;
     }
 
-    const url = getCustomDesignEnquiryUrl({
-      ...formData,
-      fileName: file?.name,
-    });
+    setSubmitting(true);
+    try {
+      const fd = new FormData();
+      fd.append("customerName", formData.name.trim());
+      fd.append("phone", formData.whatsapp.trim());
+      if (formData.email.trim()) fd.append("email", formData.email.trim());
+      fd.append("enquiryType", "CUSTOM_DESIGN");
+      if (formData.budget.trim()) fd.append("budget", formData.budget.trim());
+      fd.append(
+        "message",
+        `[${formData.category}] ${formData.description.trim()}`
+      );
+      fd.append("source", "custom_creations");
+      if (file) {
+        fd.append("referenceFile", file);
+      }
 
-    trackWhatsAppEnquiry("custom_creation_form", formData.category);
-    setSubmittedNotice(true);
-    window.open(url, "_blank", "noopener,noreferrer");
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        body: fd,
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setFormError(data.error || "Unable to submit custom design enquiry.");
+        return;
+      }
+
+      setSavedEnquiry(data.enquiry);
+      setLastSubmittedData({
+        ...formData,
+        fileName: file?.name,
+      });
+      setFormData({
+        name: "",
+        whatsapp: "",
+        email: "",
+        category: CUSTOM_CATEGORIES[0],
+        description: "",
+        budget: "",
+      });
+      clearFile();
+    } catch {
+      setFormError("Network error while submitting your custom enquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -214,6 +258,25 @@ export default function CustomCreationsSection() {
                     className="mt-1.5 w-full rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3.5 py-2.5 text-sm text-[#252821] outline-hidden transition-colors focus:border-[#405B45] focus:bg-white"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="custom-email"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#35251D]"
+                >
+                  Email Address (Optional)
+                </label>
+                <input
+                  id="custom-email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  placeholder="you@example.com"
+                  className="mt-1.5 w-full rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3.5 py-2.5 text-sm text-[#252821] outline-hidden transition-colors focus:border-[#405B45] focus:bg-white"
+                />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -353,26 +416,55 @@ export default function CustomCreationsSection() {
                 </p>
               )}
 
-              {submittedNotice && (
+              {savedEnquiry && (
                 <div
                   role="status"
-                  className="flex items-start gap-2 rounded-xl bg-[#405B45]/10 p-3.5 text-xs leading-relaxed text-[#35251D]"
+                  className="space-y-3 rounded-xl bg-[#405B45]/10 p-4 text-xs leading-relaxed text-[#35251D]"
                 >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#405B45]" />
-                  <span>
-                    WhatsApp has been opened with your custom enquiry details.
-                    {file ? ` Please attach "${file.name}" in the chat.` : ""}
-                  </span>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#405B45]" />
+                    <span>
+                      Your custom design enquiry has been saved securely! Our
+                      team will review it and reach out shortly.
+                    </span>
+                  </div>
+                  {lastSubmittedData && (
+                    <a
+                      href={getCustomDesignEnquiryUrl(lastSubmittedData)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackWhatsAppEnquiry(
+                          "custom_creation_followup",
+                          lastSubmittedData.category
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#405B45]/30 bg-white px-4 py-1.5 text-xs font-semibold text-[#405B45] hover:bg-[#F0E9DE]"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Also Chat on WhatsApp
+                    </a>
+                  )}
                 </div>
               )}
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#405B45] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#324937]"
+                  disabled={submitting}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#405B45] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#324937] disabled:opacity-60"
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  Send Custom Design Enquiry
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Saving Enquiry...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      Submit Custom Design Enquiry
+                    </>
+                  )}
                 </button>
                 <p className="text-[11px] leading-relaxed text-[#6B5A4E]">
                   Customization feasibility, pricing &amp; delivery are subject to

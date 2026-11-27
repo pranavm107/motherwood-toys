@@ -2,15 +2,20 @@
 
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
-import { getWhatsAppUrl, trackWhatsAppEnquiry } from "@/lib/whatsapp";
+import { trackWhatsAppEnquiry } from "@/lib/whatsapp";
+import {
+  getDynamicWhatsAppUrl,
+  useSiteSettings,
+} from "@/components/SiteSettingsProvider";
 
 export default function FloatingWhatsApp() {
   const pathname = usePathname();
+  const settings = useSiteSettings();
   const isProductDetail = pathname?.startsWith("/products/");
 
   return (
     <a
-      href={getWhatsAppUrl()}
+      href={getDynamicWhatsAppUrl(settings)}
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackWhatsAppEnquiry("floating_button")}

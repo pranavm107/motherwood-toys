@@ -1,0 +1,118 @@
+import { NextResponse } from "next/server";
+import { createPublicWorkshopRegistration } from "@/lib/appwrite/workshops";
+import { getTrustedClientIp } from "@/lib/requestIp";
+import { checkDuplicateSubmission, enforceRateLimit } from "@/lib/rateLimit";
+
+const VALID_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
+
+export async function POST(request, { params }) {
+  try {
+    const { id } = await params;
+    if (!VALID_ID_REGEX.test(id || "")) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid workshop ID." },
+        { status: 400 }
+      );
+    }
+
+    const clientIp = getTrustedClientIp(request);
+    const rate = await enforceRateLimit("workshop_registrations", clientIp);
+
+    if (!rate.allowed) {
+      if (rate.unavailable) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Registration service is temporarily unavailable. Please try again shortly.",
+          },
+          {
+            status: 503,
+            headers: { "Retry-After": String(rate.retryAfterSeconds || 60) },
+          }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Too many registration attempts. Please wait a few minutes.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds || 60) },
+        }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { ok: false, error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
+
+    const idempotencyKey =
+      request.headers.get("idempotency-key") || body.idempotencyKey || "";
+
+    const fingerprint = idempotencyKey
+      ? `${id}:idem:${idempotencyKey}`
+      : `${id}:${String(body.phone || "").replace(/\D/g, "")}:${String(
+          body.customerName || ""
+        )
+          .trim()
+          .toLowerCase()}`;
+    const dup = await checkDuplicateSubmission(fingerprint, 60);
+    if (dup.unavailable) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Registration service is temporarily unavailable.",
+        },
+        { status: 503 }
+      );
+    }
+    if (dup.duplicate && !idempotencyKey) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "A registration for this phone number was just submitted.",
+        },
+        { status: 409 }
+      );
+    }
+
+    const registration = await createPublicWorkshopRegistration({
+      workshopId: id,
+      customerName: body.customerName,
+      phone: body.phone,
+      email: body.email || "",
+      numberOfParticipants: body.numberOfParticipants ?? 1,
+      message: body.message || "",
+      idempotencyKey,
+    });
+
+    return NextResponse.json({ ok: true, registration }, { status: 201 });
+  } catch (error) {
+    const status =
+      error?.statusCode ||
+      (error?.code === 404
+        ? 404
+        : error?.message?.includes("Please enter") ||
+            error?.message?.includes("participants")
+          ? 400
+          : 500);
+
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          status >= 500
+            ? "Unable to complete workshop registration right now."
+            : error.message,
+      },
+      { status }
+    );
+  }
+}

@@ -19,6 +19,8 @@ import {
   getWhatsAppUrl,
   trackWhatsAppEnquiry,
 } from "@/lib/whatsapp";
+import EnquiryModalTrigger from "@/components/EnquiryModalTrigger";
+import PublicWorkshopsList from "@/components/PublicWorkshopsList";
 
 const VALUES = [
   {
@@ -151,6 +153,13 @@ export default function BrandSections() {
                 >
                   Customized Product Enquiry
                 </a>
+                <EnquiryModalTrigger
+                  buttonLabel="Submit Institutional Enquiry"
+                  enquiryType="INSTITUTIONAL"
+                  source="institutions_section"
+                  defaultMessage="We are an educational institution / preschool interested in MotherWood solid wood play equipment."
+                  buttonClassName="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
+                />
                 <a
                   href={getInstitutionalEnquiryUrl("Bulk Order")}
                   target="_blank"
@@ -289,6 +298,8 @@ export default function BrandSections() {
             </FadeIn>
           </div>
         </div>
+
+        <PublicWorkshopsList />
       </section>
 
       {/* SECTION 10: FOUNDER STORY */}

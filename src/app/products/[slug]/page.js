@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -7,10 +8,12 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { PRODUCTS, getProductBySlug } from "@/data/products";
+import { getPublishedProductBySlug } from "@/lib/appwrite/products";
 import { SITE_CONFIG, getWhatsAppEnquiryUrl } from "@/config/site";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
 import StickyProductBar from "@/components/StickyProductBar";
+import EnquiryModalTrigger from "@/components/EnquiryModalTrigger";
 
 export async function generateStaticParams() {
   return PRODUCTS.map((product) => ({
@@ -18,9 +21,66 @@ export async function generateStaticParams() {
   }));
 }
 
+function mergeWithCatalogueFallback(appwriteProduct, catalogueProduct) {
+  const appwriteImages = (appwriteProduct.images || [])
+    .filter((img) => Boolean(img.url))
+    .map((img) => ({
+      src: img.url,
+      alt: img.altText || appwriteProduct.name,
+      width: 1000,
+      height: 1250,
+    }));
+
+  const images =
+    appwriteImages.length > 0
+      ? appwriteImages
+      : catalogueProduct?.images || [];
+
+  const specs = [
+    { label: "Product Code", value: appwriteProduct.code },
+    ...(appwriteProduct.dimensions
+      ? [{ label: "Dimensions", value: appwriteProduct.dimensions }]
+      : []),
+    ...(appwriteProduct.material
+      ? [{ label: "Material", value: appwriteProduct.material }]
+      : []),
+    ...(appwriteProduct.ageRecommendation
+      ? [{ label: "Age Recommendation", value: appwriteProduct.ageRecommendation }]
+      : []),
+  ];
+
+  return {
+    slug: appwriteProduct.slug,
+    code: appwriteProduct.code,
+    name: appwriteProduct.name,
+    category: appwriteProduct.category,
+    price: appwriteProduct.price,
+    currency: "₹",
+    ageRecommendation: appwriteProduct.ageRecommendation || null,
+    dimensions: appwriteProduct.dimensions || catalogueProduct?.dimensions || "",
+    description:
+      catalogueProduct?.description ||
+      appwriteProduct.description ||
+      appwriteProduct.shortDescription,
+    images,
+    specs: specs.length > 1 ? specs : catalogueProduct?.specs || specs,
+  };
+}
+
+async function resolveProductBySlug(slug) {
+  const catalogueProduct = getProductBySlug(slug);
+  const appwriteProduct = await getPublishedProductBySlug(slug);
+
+  if (appwriteProduct) {
+    return mergeWithCatalogueFallback(appwriteProduct, catalogueProduct);
+  }
+
+  return catalogueProduct;
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await resolveProductBySlug(slug);
 
   if (!product) {
     return {
@@ -28,27 +88,50 @@ export async function generateMetadata({ params }) {
     };
   }
 
+  const primaryImage = product.images?.[0];
+
   return {
     title: `${product.name} (${product.code})`,
     description: product.description,
     openGraph: {
       title: `${product.name} — ${SITE_CONFIG.name}`,
       description: product.description,
-      images: [
-        {
-          url: product.images[0].src,
-          width: product.images[0].width,
-          height: product.images[0].height,
-          alt: product.images[0].alt,
-        },
-      ],
+      ...(primaryImage
+        ? {
+            images: [
+              {
+                url: primaryImage.src,
+                width: primaryImage.width,
+                height: primaryImage.height,
+                alt: primaryImage.alt,
+              },
+            ],
+          }
+        : {}),
     },
   };
 }
 
-export default async function ProductDetailPage({ params }) {
+function ProductDetailSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 lg:px-8 lg:pb-12">
+      <div className="mb-8 h-5 w-48 animate-pulse rounded-full bg-[#E6DDD0]" />
+      <div className="grid gap-10 lg:grid-cols-12">
+        <div className="aspect-[4/4.3] animate-pulse rounded-2xl bg-[#F0E9DE] sm:aspect-[4/5] lg:col-span-6" />
+        <div className="space-y-5 lg:col-span-6">
+          <div className="h-6 w-40 animate-pulse rounded-full bg-[#E6DDD0]" />
+          <div className="h-10 w-3/4 animate-pulse rounded-xl bg-[#E6DDD0]" />
+          <div className="h-8 w-32 animate-pulse rounded-xl bg-[#E6DDD0]" />
+          <div className="h-28 w-full animate-pulse rounded-2xl bg-[#F0E9DE]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function ProductDetailContent({ params }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await resolveProductBySlug(slug);
 
   if (!product) {
     notFound();
@@ -77,7 +160,13 @@ export default async function ProductDetailPage({ params }) {
       {/* Main Product Section */}
       <div className="grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <ProductGallery images={product.images} productName={product.name} />
+          {product.images?.length > 0 ? (
+            <ProductGallery images={product.images} productName={product.name} />
+          ) : (
+            <div className="flex aspect-[4/4.3] w-full items-center justify-center rounded-2xl border border-[#E6DDD0] bg-[#F0E9DE] text-sm text-[#6B5A4E] sm:aspect-[4/5]">
+              No product image uploaded yet
+            </div>
+          )}
         </div>
 
         <div className="space-y-6 lg:col-span-6">
@@ -120,6 +209,15 @@ export default async function ProductDetailPage({ params }) {
               <MessageCircle className="h-4 w-4" />
               Enquire on WhatsApp
             </a>
+            <EnquiryModalTrigger
+              buttonLabel="Request Callback"
+              enquiryType="PRODUCT"
+              productId={product.code}
+              productName={product.name}
+              productCode={product.code}
+              source="product_detail"
+              buttonClassName="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[#405B45] bg-white px-6 py-3.5 text-sm font-semibold text-[#405B45] transition-all hover:bg-[#F0E9DE] sm:flex-initial"
+            />
             <a
               href={SITE_CONFIG.cataloguePdf}
               download={SITE_CONFIG.catalogueFileName}
@@ -189,3 +287,10 @@ export default async function ProductDetailPage({ params }) {
   );
 }
 
+export default function ProductDetailPage({ params }) {
+  return (
+    <Suspense fallback={<ProductDetailSkeleton />}>
+      <ProductDetailContent params={params} />
+    </Suspense>
+  );
+}

@@ -49,6 +49,68 @@ export function getWorkshopEnquiryUrl() {
 }
 
 /**
+ * Generates an administrator follow-up WhatsApp link targeting the customer's
+ * stored phone number. Never includes internal admin notes.
+ */
+export function getCustomerFollowUpWhatsAppUrl({
+  customerPhone,
+  customerName,
+  enquiryTypeLabel,
+  productName,
+  productCode,
+  enquiryId,
+}) {
+  let digits = String(customerPhone || "").replace(/\D/g, "");
+  if (digits.length === 10) {
+    digits = `91${digits}`;
+  }
+
+  const subject = productName
+    ? `${productName}${productCode ? ` (${productCode})` : ""}`
+    : enquiryTypeLabel || "your enquiry";
+
+  const ref = enquiryId ? ` [Ref: ${enquiryId.slice(-6).toUpperCase()}]` : "";
+
+  const message = `Hello ${customerName || "there"}, thank you for reaching out to MotherWood Toys regarding ${subject}${ref}. We would love to continue the discussion and assist you with the next steps.`;
+  const encoded = encodeURIComponent(message);
+
+  if (!digits) {
+    return `https://wa.me/?text=${encoded}`;
+  }
+
+  return `https://wa.me/${digits}?text=${encoded}`;
+}
+
+/**
+ * Generates an administrator follow-up WhatsApp link for a workshop registrant.
+ * Never alters registration status or sends messages automatically.
+ */
+export function getWorkshopRegistrantWhatsAppUrl({
+  customerPhone,
+  customerName,
+  workshopTitle,
+  eventDate,
+}) {
+  let digits = String(customerPhone || "").replace(/\D/g, "");
+  if (digits.length === 10) {
+    digits = `91${digits}`;
+  }
+
+  const dateText = eventDate
+    ? ` on ${new Date(eventDate).toLocaleDateString("en-IN", { dateStyle: "medium" })}`
+    : "";
+
+  const message = `Hello ${customerName || "there"}, this is MotherWood Toys regarding your registration for the "${workshopTitle || "Woodworking"}" workshop${dateText}. Please let us know if you have any questions ahead of the session!`;
+  const encoded = encodeURIComponent(message);
+
+  if (!digits) {
+    return `https://wa.me/?text=${encoded}`;
+  }
+
+  return `https://wa.me/${digits}?text=${encoded}`;
+}
+
+/**
  * Analytics-ready event tracker for WhatsApp enquiry interactions.
  */
 export function trackWhatsAppEnquiry(source, label = "") {

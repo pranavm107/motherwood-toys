@@ -1,0 +1,45 @@
+name: Appwrite Encrypted Backup
+
+# Production schedule is intentionally commented out until GitHub Secrets
+# (APPWRITE_*, BACKUP_ENCRYPTION_KEY, GOOGLE_OAUTH_*, GOOGLE_DRIVE_BACKUP_FOLDER_ID)
+# are configured and live backup/restore verification succeeds.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 20 * * *" # Daily at 20:00 UTC (01:30 AM IST)
+
+concurrency:
+  group: motherwood-appwrite-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run encrypted backup and upload to Google Drive
+        env:
+          NEXT_PUBLIC_APPWRITE_ENDPOINT: ${{ secrets.NEXT_PUBLIC_APPWRITE_ENDPOINT }}
+          NEXT_PUBLIC_APPWRITE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_APPWRITE_PROJECT_ID }}
+          APPWRITE_API_KEY: ${{ secrets.APPWRITE_API_KEY }}
+          APPWRITE_DATABASE_ID: ${{ secrets.APPWRITE_DATABASE_ID }}
+          APPWRITE_IMAGES_BUCKET_ID: ${{ secrets.APPWRITE_IMAGES_BUCKET_ID }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_BACKUP_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_BACKUP_FOLDER_ID }}
+        run: node scripts/backup-appwrite.mjs --upload
