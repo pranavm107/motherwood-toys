@@ -242,7 +242,16 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[#4B362B] pt-6 text-xs text-[#B9A794] sm:flex-row">
           <p>{copyrightText}</p>
-          <p>Handcrafted Solid Wood Toys &bull; Official Catalogue Edition</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link
+              href="/privacy-policy"
+              className="text-[#E3D8CA] underline decoration-[#6E5343] underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+            >
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">&bull;</span>
+            <p>Handcrafted Solid Wood Toys &bull; Official Catalogue Edition</p>
+          </div>
         </div>
       </div>
     </footer>
