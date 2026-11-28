@@ -24,6 +24,7 @@ import {
   createDriveClient,
   downloadDriveFile,
 } from "../src/lib/backup/googleDrive.mjs";
+import { logger, sanitizeError } from "../src/lib/logger.js";
 
 const SYSTEM_FIELDS = new Set([
   "$id",
@@ -241,12 +242,30 @@ export async function runRestore({
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = parseArgs(process.argv.slice(2));
+  const startedAt = Date.now();
+  logger.info("restore.started", {
+    service: "restore",
+    operation: args.dryRun ? "appwrite_restore_dry_run" : "appwrite_restore",
+    outcome: "started",
+  });
   runRestore(args)
     .then((res) => {
-      console.log("Restore completed:", JSON.stringify(res, null, 2));
+      logger.info("restore.completed", {
+        service: "restore",
+        operation: args.dryRun ? "appwrite_restore_dry_run" : "appwrite_restore",
+        durationMs: Date.now() - startedAt,
+        fileCount: res.restoredFiles ?? res.fileCount ?? 0,
+        outcome: "success",
+      });
     })
     .catch((err) => {
-      console.error("Restore failed:", err.message);
+      logger.error("restore.failed", {
+        service: "restore",
+        operation: args.dryRun ? "appwrite_restore_dry_run" : "appwrite_restore",
+        durationMs: Date.now() - startedAt,
+        outcome: "failed",
+        ...sanitizeError(err, { fallbackCategory: "restore_error" }),
+      });
       process.exit(1);
     });
 }

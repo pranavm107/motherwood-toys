@@ -3,6 +3,7 @@ import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
+import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
 
 const ALLOWED_CONTENT_TYPES = ["IMAGE", "REEL"];
 const ALLOWED_INSTAGRAM_HOSTS = ["www.instagram.com", "instagram.com"];
@@ -146,12 +147,19 @@ export async function listAdminInstagramPosts({
       ? Query.orderDesc("$createdAt")
       : Query.orderAsc("displayOrder");
 
-  const res = await tablesDB.listRows({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.instagramPostsTableId,
-    queries: [orderQuery, Query.limit(100)],
-    total: true,
-  });
+  const res = await withReadTimeout(
+    () =>
+      tablesDB.listRows({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.instagramPostsTableId,
+        queries: [orderQuery, Query.limit(100)],
+        total: true,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "listAdminInstagramPosts.listRows",
+    }
+  );
 
   const allRows = res.rows || [];
   const totalPosts = res.total || allRows.length;
@@ -205,11 +213,18 @@ export async function listAdminInstagramPosts({
 
 export async function getAdminInstagramPost(id) {
   const { tablesDB } = getAppwriteServer();
-  const row = await tablesDB.getRow({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.instagramPostsTableId,
-    rowId: id,
-  });
+  const row = await withReadTimeout(
+    () =>
+      tablesDB.getRow({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.instagramPostsTableId,
+        rowId: id,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "getAdminInstagramPost.getRow",
+    }
+  );
   return mapInstagramRow(row);
 }
 

@@ -3,8 +3,23 @@ import fs from "node:fs";
 import { Readable } from "node:stream";
 import { google } from "googleapis";
 import { sha256Hex } from "./crypto.mjs";
+import { logger, sanitizeError } from "../logger.js";
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+export const DRIVE_TIMEOUTS = {
+  oauth: 30_000,
+  metadata: 30_000,
+  upload: 120_000,
+  download: 120_000,
+};
+
+export const RETRY_POLICY = {
+  maxAttempts: 3,
+  initialDelayMs: 1000,
+  backoffMultiplier: 2,
+  maxDelayMs: 8000,
+};
 
 const RETRYABLE_CODES = new Set([
   "ECONNRESET",
@@ -12,10 +27,26 @@ const RETRYABLE_CODES = new Set([
   "ENOTFOUND",
   "EAI_AGAIN",
   "EPIPE",
+  "ECONNREFUSED",
+  "ECONNABORTED",
   "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
 ]);
 
-const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+
+const AMBIGUOUS_UPLOAD_CODES = new Set([
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "ECONNABORTED",
+  "EPIPE",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+
+const AMBIGUOUS_UPLOAD_STATUSES = new Set([408, 500, 502, 503, 504]);
 
 export function parseOAuthClientConfig(
   env = process.env,
@@ -59,10 +90,25 @@ export function createOAuth2Client({
   return oauth2Client;
 }
 
-export async function refreshAccessToken(oauth2Client) {
-  const res = await withRetry(() => oauth2Client.getAccessToken(), {
-    label: "Google OAuth2 token refresh",
-  });
+export async function refreshAccessToken(oauth2Client, retryOptions = {}) {
+  const res = await withRetry(
+    () =>
+      Promise.race([
+        oauth2Client.getAccessToken(),
+        new Promise((_, reject) => {
+          const t = setTimeout(() => {
+            const err = new Error("Google OAuth2 token refresh timed out.");
+            err.code = "ETIMEDOUT";
+            reject(err);
+          }, DRIVE_TIMEOUTS.oauth);
+          t.unref?.();
+        }),
+      ]),
+    {
+      label: "Google OAuth2 token refresh",
+      ...retryOptions,
+    }
+  );
   if (!res?.token) {
     throw new Error("Failed to obtain access token from OAuth refresh token.");
   }
@@ -92,11 +138,14 @@ export async function ensureRootBackupFolder(
 
   const res = await withRetry(
     () =>
-      drive.files.list({
-        q,
-        pageSize: 10,
-        fields: "files(id, name)",
-      }),
+      drive.files.list(
+        {
+          q,
+          pageSize: 10,
+          fields: "files(id, name)",
+        },
+        { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+      ),
     { label: `Drive find root folder ${folderName}` }
   );
 
@@ -107,13 +156,16 @@ export async function ensureRootBackupFolder(
 
   const created = await withRetry(
     () =>
-      drive.files.create({
-        requestBody: {
-          name: folderName,
-          mimeType: "application/vnd.google-apps.folder",
+      drive.files.create(
+        {
+          requestBody: {
+            name: folderName,
+            mimeType: "application/vnd.google-apps.folder",
+          },
+          fields: "id, name",
         },
-        fields: "id, name",
-      }),
+        { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+      ),
     { label: `Drive create root folder ${folderName}` }
   );
 
@@ -127,43 +179,146 @@ export async function ensureRootBackupFolder(
   };
 }
 
-function isRetryableError(err) {
-  const status = err?.code ?? err?.status ?? err?.response?.status;
-  if (typeof status === "number" && RETRYABLE_STATUSES.has(status)) {
+export function sanitizeDriveError(err) {
+  return sanitizeError(err, { fallbackCategory: "google_drive_error" });
+}
+
+export function isRetryableError(err) {
+  if (!err) return false;
+  if (err.name === "TimeoutError" || err.name === "AbortError") {
     return true;
   }
-  const code = err?.code || err?.cause?.code;
+  const rawStatus = err?.status ?? err?.response?.status ?? err?.code;
+  const status = typeof rawStatus === "string" ? Number(rawStatus) : rawStatus;
+  if (Number.isFinite(status) && RETRYABLE_STATUSES.has(status)) {
+    return true;
+  }
+  const code = err?.code || err?.cause?.code || err?.errno;
   if (typeof code === "string" && RETRYABLE_CODES.has(code)) {
     return true;
   }
   return false;
 }
 
+function isAmbiguousUploadError(err) {
+  if (!err) return false;
+  if (err.name === "TimeoutError" || err.name === "AbortError") {
+    return true;
+  }
+  const rawStatus = err?.status ?? err?.response?.status ?? err?.code;
+  const status = typeof rawStatus === "string" ? Number(rawStatus) : rawStatus;
+  if (Number.isFinite(status) && AMBIGUOUS_UPLOAD_STATUSES.has(status)) {
+    return true;
+  }
+  const code = err?.code || err?.cause?.code || err?.errno;
+  return typeof code === "string" && AMBIGUOUS_UPLOAD_CODES.has(code);
+}
+
+export function parseRetryAfterMs(err, nowMs = Date.now()) {
+  const headers = err?.response?.headers;
+  const raw =
+    typeof headers?.get === "function"
+      ? headers.get("retry-after")
+      : headers?.["retry-after"] ?? headers?.["Retry-After"];
+  if (!raw) return null;
+
+  const trimmed = String(raw).trim();
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.round(seconds * 1000);
+  }
+
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, dateMs - nowMs);
+  }
+  return null;
+}
+
+export function computeRetryDelayMs({
+  attempt,
+  initialDelayMs = RETRY_POLICY.initialDelayMs,
+  backoffMultiplier = RETRY_POLICY.backoffMultiplier,
+  maxDelayMs = RETRY_POLICY.maxDelayMs,
+  retryAfterMs = null,
+  randomFn = Math.random,
+} = {}) {
+  const expDelay = initialDelayMs * backoffMultiplier ** Math.max(0, attempt - 1);
+  const capped = Math.min(maxDelayMs, expDelay);
+  const rawRand = Number(randomFn());
+  const clampedRand = Number.isFinite(rawRand)
+    ? Math.min(1, Math.max(0, rawRand))
+    : 0.5;
+  const jittered = Math.round(capped * (0.5 + 0.5 * clampedRand));
+  if (typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs) && retryAfterMs > 0) {
+    return Math.min(maxDelayMs, Math.max(jittered, retryAfterMs));
+  }
+  return Math.min(maxDelayMs, jittered);
+}
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function withRetry(
   fn,
-  { maxAttempts = 3, baseDelayMs = 500, label = "Google Drive request" } = {}
+  {
+    maxAttempts = RETRY_POLICY.maxAttempts,
+    initialDelayMs = RETRY_POLICY.initialDelayMs,
+    backoffMultiplier = RETRY_POLICY.backoffMultiplier,
+    maxDelayMs = RETRY_POLICY.maxDelayMs,
+    sleepImpl = defaultSleep,
+    randomFn = Math.random,
+    nowFn = Date.now,
+    label = "Google Drive request",
+    onRetry = null,
+  } = {}
 ) {
   let lastErr;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      return await fn();
+      return await fn({ attempt });
     } catch (err) {
       lastErr = err;
       if (attempt >= maxAttempts || !isRetryableError(err)) {
         throw err;
       }
-      const delay = baseDelayMs * 2 ** (attempt - 1);
-      await new Promise((resolve) => setTimeout(resolve, delay));
+      const retryAfterMs = parseRetryAfterMs(err, nowFn());
+      const delayMs = computeRetryDelayMs({
+        attempt,
+        initialDelayMs,
+        backoffMultiplier,
+        maxDelayMs,
+        retryAfterMs,
+        randomFn,
+      });
+      const safeErr = sanitizeDriveError(err);
+      if (typeof onRetry === "function") {
+        onRetry({ label, attempt, maxAttempts, delayMs, ...safeErr });
+      } else {
+        logger.warn("backup.drive.retry", {
+          service: "google-drive",
+          operation: label,
+          attempt,
+          maxAttempts,
+          durationMs: delayMs,
+          outcome: "retrying",
+          ...safeErr,
+        });
+      }
+      await sleepImpl(delayMs);
     }
   }
-  throw new Error(`${label} failed: ${lastErr?.message || "unknown error"}`);
+  throw new Error(`${label} failed: ${lastErr?.name || "Error"}`);
 }
 
 function escapeDriveQueryValue(val) {
   return String(val).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-export async function listFilesInFolder(drive, folderId, { name = "" } = {}) {
+export async function listFilesInFolder(
+  drive,
+  folderId,
+  { name = "", retryOptions = {} } = {}
+) {
   const files = [];
   let pageToken = undefined;
   const nameClause = name ? ` and name = '${escapeDriveQueryValue(name)}'` : "";
@@ -172,16 +327,19 @@ export async function listFilesInFolder(drive, folderId, { name = "" } = {}) {
   do {
     const res = await withRetry(
       () =>
-        drive.files.list({
-          q,
-          pageSize: 100,
-          pageToken,
-          supportsAllDrives: true,
-          includeItemsFromAllDrives: true,
-          fields:
-            "nextPageToken, files(id, name, mimeType, size, md5Checksum, sha256Checksum, createdTime, modifiedTime, appProperties)",
-        }),
-      { label: "Drive files.list" }
+        drive.files.list(
+          {
+            q,
+            pageSize: 100,
+            pageToken,
+            supportsAllDrives: true,
+            includeItemsFromAllDrives: true,
+            fields:
+              "nextPageToken, files(id, name, mimeType, size, md5Checksum, sha256Checksum, createdTime, modifiedTime, appProperties)",
+          },
+          { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+        ),
+      { label: "Drive files.list", ...retryOptions }
     );
     files.push(...(res.data?.files || []));
     pageToken = res.data?.nextPageToken || undefined;
@@ -195,13 +353,16 @@ export async function ensureSubfolder(drive, parentFolderId, folderName) {
 
   const res = await withRetry(
     () =>
-      drive.files.list({
-        q,
-        pageSize: 10,
-        supportsAllDrives: true,
-        includeItemsFromAllDrives: true,
-        fields: "files(id, name)",
-      }),
+      drive.files.list(
+        {
+          q,
+          pageSize: 10,
+          supportsAllDrives: true,
+          includeItemsFromAllDrives: true,
+          fields: "files(id, name)",
+        },
+        { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+      ),
     { label: `Drive find folder ${folderName}` }
   );
 
@@ -210,15 +371,18 @@ export async function ensureSubfolder(drive, parentFolderId, folderName) {
 
   const created = await withRetry(
     () =>
-      drive.files.create({
-        supportsAllDrives: true,
-        requestBody: {
-          name: folderName,
-          mimeType: "application/vnd.google-apps.folder",
-          parents: [parentFolderId],
+      drive.files.create(
+        {
+          supportsAllDrives: true,
+          requestBody: {
+            name: folderName,
+            mimeType: "application/vnd.google-apps.folder",
+            parents: [parentFolderId],
+          },
+          fields: "id, name",
         },
-        fields: "id, name",
-      }),
+        { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+      ),
     { label: `Drive create folder ${folderName}` }
   );
 
@@ -231,17 +395,20 @@ export async function ensureSubfolder(drive, parentFolderId, folderName) {
 export async function verifyUploadedFile(
   drive,
   fileId,
-  { expectedSize, expectedSha256, expectedMd5 }
+  { expectedSize, expectedSha256, expectedMd5, retryOptions = {} }
 ) {
   const res = await withRetry(
     () =>
-      drive.files.get({
-        fileId,
-        supportsAllDrives: true,
-        fields:
-          "id, name, size, md5Checksum, sha256Checksum, createdTime, appProperties",
-      }),
-    { label: `Drive verify ${fileId}` }
+      drive.files.get(
+        {
+          fileId,
+          supportsAllDrives: true,
+          fields:
+            "id, name, size, md5Checksum, sha256Checksum, createdTime, appProperties",
+        },
+        { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+      ),
+    { label: `Drive verify ${fileId}`, ...retryOptions }
   );
 
   const meta = res.data;
@@ -277,9 +444,13 @@ export async function uploadEncryptedArchive(
     sha256 = "",
     appProperties = {},
     skipIfExists = false,
+    retryOptions = {},
   }
 ) {
-  const existing = await listFilesInFolder(drive, folderId, { name: fileName });
+  const existing = await listFilesInFolder(drive, folderId, {
+    name: fileName,
+    retryOptions,
+  });
   if (skipIfExists && existing.length > 0) {
     return {
       skipped: true,
@@ -306,29 +477,88 @@ export async function uploadEncryptedArchive(
     throw new Error("Either buffer or filePath is required for Drive upload.");
   }
 
+  const existingIds = new Set(existing.map((f) => f.id).filter(Boolean));
+  const uploadKey = sha256Hex(
+    Buffer.from(`${folderId}:${fileName}:${expectedSha256}`, "utf8")
+  ).slice(0, 24);
+
+  let reconciledMeta = null;
+  let needsReconcile = false;
+
   const created = await withRetry(
-    () => {
+    async ({ attempt }) => {
+      if (attempt > 1 && needsReconcile) {
+        const currentFiles = await listFilesInFolder(drive, folderId, {
+          name: fileName,
+          retryOptions,
+        });
+        const candidates = currentFiles.filter(
+          (f) => f.id && !existingIds.has(f.id)
+        );
+        for (const candidate of candidates) {
+          if (
+            candidate.appProperties?.uploadKey &&
+            candidate.appProperties.uploadKey !== uploadKey
+          ) {
+            continue;
+          }
+          try {
+            const verified = await verifyUploadedFile(drive, candidate.id, {
+              expectedSize,
+              expectedSha256,
+              expectedMd5,
+              retryOptions,
+            });
+            reconciledMeta = verified;
+            return { data: { id: verified.id }, reconciled: true };
+          } catch {
+            // Candidate is incomplete/corrupt; clean up only this newly-created invalid candidate
+            await withRetry(
+              () =>
+                drive.files.delete(
+                  { fileId: candidate.id, supportsAllDrives: true },
+                  { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+                ),
+              { label: `Drive delete invalid candidate ${candidate.id}`, ...retryOptions }
+            ).catch(() => {});
+          }
+        }
+      }
+
       const bodyStream = filePath
         ? fs.createReadStream(filePath)
         : Readable.from(buffer);
-      return drive.files.create({
-        supportsAllDrives: true,
-        requestBody: {
-          name: fileName,
-          parents: [folderId],
-          appProperties: {
-            ...appProperties,
-            ...(expectedSha256 ? { sha256: expectedSha256 } : {}),
+
+      try {
+        return await drive.files.create(
+          {
+            supportsAllDrives: true,
+            requestBody: {
+              name: fileName,
+              parents: [folderId],
+              appProperties: {
+                ...appProperties,
+                uploadKey,
+                ...(expectedSha256 ? { sha256: expectedSha256 } : {}),
+              },
+            },
+            media: {
+              mimeType,
+              body: bodyStream,
+            },
+            fields:
+              "id, name, size, md5Checksum, sha256Checksum, createdTime, appProperties",
           },
-        },
-        media: {
-          mimeType,
-          body: bodyStream,
-        },
-        fields: "id, name, size, md5Checksum, sha256Checksum, createdTime, appProperties",
-      });
+          { timeout: DRIVE_TIMEOUTS.upload, retry: false }
+        );
+      } catch (err) {
+        if (isAmbiguousUploadError(err)) {
+          needsReconcile = true;
+        }
+        throw err;
+      }
     },
-    { label: `Drive upload ${fileName}` }
+    { label: `Drive upload ${fileName}`, ...retryOptions }
   );
 
   const fileId = created.data?.id;
@@ -336,11 +566,14 @@ export async function uploadEncryptedArchive(
     throw new Error(`Drive upload for ${fileName} did not return a file ID.`);
   }
 
-  const verifiedMeta = await verifyUploadedFile(drive, fileId, {
-    expectedSize,
-    expectedSha256,
-    expectedMd5,
-  });
+  const verifiedMeta =
+    reconciledMeta ||
+    (await verifyUploadedFile(drive, fileId, {
+      expectedSize,
+      expectedSha256,
+      expectedMd5,
+      retryOptions,
+    }));
 
   // Remove older duplicates only after the new upload is verified
   let replacedCount = 0;
@@ -348,11 +581,14 @@ export async function uploadEncryptedArchive(
     if (oldFile.id && oldFile.id !== fileId) {
       await withRetry(
         () =>
-          drive.files.delete({
-            fileId: oldFile.id,
-            supportsAllDrives: true,
-          }),
-        { label: `Drive delete superseded ${oldFile.id}` }
+          drive.files.delete(
+            {
+              fileId: oldFile.id,
+              supportsAllDrives: true,
+            },
+            { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+          ),
+        { label: `Drive delete superseded ${oldFile.id}`, ...retryOptions }
       );
       replacedCount++;
     }
@@ -411,20 +647,23 @@ export async function enforceFolderRetention(drive, folderId, maxKeep) {
   return toDelete.length;
 }
 
-export async function downloadDriveFile(drive, fileId) {
+export async function downloadDriveFile(drive, fileId, { retryOptions = {} } = {}) {
   if (!fileId) {
     throw new Error("Drive file ID is required.");
   }
 
   const metaRes = await withRetry(
     () =>
-      drive.files.get({
-        fileId,
-        supportsAllDrives: true,
-        fields:
-          "id, name, size, md5Checksum, sha256Checksum, createdTime, appProperties",
-      }),
-    { label: `Drive get metadata ${fileId}` }
+      drive.files.get(
+        {
+          fileId,
+          supportsAllDrives: true,
+          fields:
+            "id, name, size, md5Checksum, sha256Checksum, createdTime, appProperties",
+        },
+        { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+      ),
+    { label: `Drive get metadata ${fileId}`, ...retryOptions }
   );
   const meta = metaRes.data;
   if (!meta?.id) {
@@ -439,9 +678,9 @@ export async function downloadDriveFile(drive, fileId) {
           alt: "media",
           supportsAllDrives: true,
         },
-        { responseType: "arraybuffer" }
+        { responseType: "arraybuffer", timeout: DRIVE_TIMEOUTS.download, retry: false }
       ),
-    { label: `Drive download ${fileId}` }
+    { label: `Drive download ${fileId}`, ...retryOptions }
   );
 
   const buffer = Buffer.isBuffer(mediaRes.data)

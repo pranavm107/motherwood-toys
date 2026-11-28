@@ -4,6 +4,8 @@ import { Permission, Query, Role } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
+import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
+import { logger, sanitizeError } from "../logger.js";
 
 export const MAX_MEDIA_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -212,10 +214,12 @@ export async function uploadMediaFile({ file, category, customName }) {
       // Ignore cleanup errors when file was not created.
     }
 
-    console.error("Appwrite media upload failed:", {
-      code: error?.code ?? null,
-      type: error?.type ?? null,
+    logger.error("appwrite.storage.upload_failed", {
+      service: "appwrite-storage",
+      operation: "uploadMediaFile",
+      outcome: "failed",
       category,
+      ...sanitizeError(error),
     });
     throw new Error("Failed to upload media file.");
   }
@@ -229,10 +233,17 @@ export async function listMediaFiles({ category, limit = 25 } = {}) {
   const { storage } = getAppwriteServer();
   const queries = [Query.limit(Math.min(Math.max(Number(limit) || 25, 1), 100))];
 
-  const response = await storage.listFiles({
-    bucketId: appwriteConfig.imagesBucketId,
-    queries,
-  });
+  const response = await withReadTimeout(
+    () =>
+      storage.listFiles({
+        bucketId: appwriteConfig.imagesBucketId,
+        queries,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "listMediaFiles.listFiles",
+    }
+  );
 
   const files = (response.files || [])
     .map((file) => {
@@ -264,16 +275,23 @@ export async function getMediaFile(fileId) {
   }
 
   const { storage } = getAppwriteServer();
-  const [metadata, content] = await Promise.all([
-    storage.getFile({
-      bucketId: appwriteConfig.imagesBucketId,
-      fileId,
-    }),
-    storage.getFileDownload({
-      bucketId: appwriteConfig.imagesBucketId,
-      fileId,
-    }),
-  ]);
+  const [metadata, content] = await withReadTimeout(
+    () =>
+      Promise.all([
+        storage.getFile({
+          bucketId: appwriteConfig.imagesBucketId,
+          fileId,
+        }),
+        storage.getFileDownload({
+          bucketId: appwriteConfig.imagesBucketId,
+          fileId,
+        }),
+      ]),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "getMediaFile.read",
+    }
+  );
 
   return {
     metadata,

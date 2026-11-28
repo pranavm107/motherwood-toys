@@ -3,6 +3,7 @@ import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
+import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
 
 const ALLOWED_CATEGORIES = [
   "Swings & Movement",
@@ -210,42 +211,49 @@ export async function getDashboardOverview() {
   const { tablesDB, storage } = getAppwriteServer();
 
   const [productsRes, publishedRes, imagesRes, enquiriesRes, workshopsRes, bucketRes] =
-    await Promise.allSettled([
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.productsTableId,
-        queries: [Query.limit(5), Query.orderDesc("$createdAt")],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.productsTableId,
-        queries: [Query.equal("published", true), Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.productImagesTableId,
-        queries: [Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: [Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.workshopsTableId,
-        queries: [Query.limit(1)],
-        total: true,
-      }),
-      storage.listFiles({
-        bucketId: appwriteConfig.imagesBucketId,
-        queries: [Query.limit(1)],
-      }),
-    ]);
+    await withReadTimeout(
+      () =>
+        Promise.allSettled([
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productsTableId,
+            queries: [Query.limit(5), Query.orderDesc("$createdAt")],
+            total: true,
+          }),
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productsTableId,
+            queries: [Query.equal("published", true), Query.limit(1)],
+            total: true,
+          }),
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productImagesTableId,
+            queries: [Query.limit(1)],
+            total: true,
+          }),
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.enquiriesTableId,
+            queries: [Query.limit(1)],
+            total: true,
+          }),
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.workshopsTableId,
+            queries: [Query.limit(1)],
+            total: true,
+          }),
+          storage.listFiles({
+            bucketId: appwriteConfig.imagesBucketId,
+            queries: [Query.limit(1)],
+          }),
+        ]),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+        operation: "getDashboardOverview",
+      }
+    );
 
   const totalProducts =
     productsRes.status === "fulfilled" ? productsRes.value.total : 0;
@@ -298,12 +306,19 @@ export async function listAdminProducts({
     queries.push(Query.equal("published", false));
   }
 
-  const res = await tablesDB.listRows({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.productsTableId,
-    queries,
-    total: true,
-  });
+  const res = await withReadTimeout(
+    () =>
+      tablesDB.listRows({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.productsTableId,
+        queries,
+        total: true,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "listAdminProducts.listRows",
+    }
+  );
 
   let rows = res.rows || [];
   const term = normalizeSearchTerm(search);
@@ -345,11 +360,18 @@ export async function listAdminProducts({
 
 export async function getAdminProduct(id) {
   const { tablesDB } = getAppwriteServer();
-  const row = await tablesDB.getRow({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.productsTableId,
-    rowId: id,
-  });
+  const row = await withReadTimeout(
+    () =>
+      tablesDB.getRow({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.productsTableId,
+        rowId: id,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "getAdminProduct.getRow",
+    }
+  );
   const imagesMap = await listImagesForProducts(tablesDB, [row.$id]);
   return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || []);
 }

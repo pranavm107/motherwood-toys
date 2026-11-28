@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShieldCheck, LogOut, Lock, AlertCircle, Loader2 } from "lucide-react";
+import { submitAdminLogin } from "@/lib/adminLoginClient";
 
 export default function AdminLoginClient() {
   const [checking, setChecking] = useState(true);
@@ -37,27 +38,19 @@ export default function AdminLoginClient() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError("");
     setSubmitting(true);
 
     try {
-      const res = await fetch("/api/admin/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setError(data.error || "Sign in failed.");
+      const result = await submitAdminLogin({ email, password });
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
 
-      setSessionUser(data.user);
+      setSessionUser(result.user);
       setPassword("");
-    } catch {
-      setError("Network error while signing in.");
     } finally {
       setSubmitting(false);
     }

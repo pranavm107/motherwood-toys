@@ -27,6 +27,7 @@ import {
   ensureSubfolder,
   uploadEncryptedArchive,
 } from "../src/lib/backup/googleDrive.mjs";
+import { logger, sanitizeError } from "../src/lib/logger.js";
 
 const TABLES = [
   "products",
@@ -344,12 +345,30 @@ export async function runBackup({
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = parseArgs(process.argv.slice(2));
+  const startedAt = Date.now();
+  logger.info("backup.started", {
+    service: "backup",
+    operation: args.upload ? "appwrite_backup_upload" : "appwrite_backup_local",
+    outcome: "started",
+  });
   runBackup(args)
     .then((res) => {
-      console.log("Backup completed:", JSON.stringify(res, null, 2));
+      logger.info("backup.completed", {
+        service: "backup",
+        operation: args.upload ? "appwrite_backup_upload" : "appwrite_backup_local",
+        durationMs: Date.now() - startedAt,
+        fileCount: res.fileCount,
+        outcome: "success",
+      });
     })
     .catch((err) => {
-      console.error("Backup failed:", err.message);
+      logger.error("backup.failed", {
+        service: "backup",
+        operation: args.upload ? "appwrite_backup_upload" : "appwrite_backup_local",
+        durationMs: Date.now() - startedAt,
+        outcome: "failed",
+        ...sanitizeError(err, { fallbackCategory: "backup_error" }),
+      });
       process.exit(1);
     });
 }

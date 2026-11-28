@@ -4,6 +4,11 @@ import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
+import {
+  APPWRITE_READ_TIMEOUTS,
+  logAppwriteReadEvent,
+  withReadTimeout,
+} from "./readTimeout.js";
 
 export const REGISTRATION_STATUSES = [
   "CONFIRMED",
@@ -202,8 +207,14 @@ export async function getWorkshopSeatStats(tablesDB, workshopIds) {
         cursor = rows[rows.length - 1].$id;
       }
     }
-  } catch {
-    // Return empty stats map
+  } catch (error) {
+    logAppwriteReadEvent({
+      operation: "getWorkshopSeatStats",
+      outcome: "degraded",
+      category: "read_error",
+      error,
+    });
+    // Return empty/partial stats map
   }
   return map;
 }
@@ -220,20 +231,27 @@ export async function listAdminWorkshops({
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 50);
   const safePage = clampPage(page, 1);
 
-  const [allWsRes, regTotalRes] = await Promise.all([
-    tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.workshopsTableId,
-      queries: [Query.orderDesc("eventDate"), Query.limit(100)],
-      total: true,
-    }),
-    tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.workshopRegistrationsTableId,
-      queries: [Query.limit(1)],
-      total: true,
-    }),
-  ]);
+  const [allWsRes, regTotalRes] = await withReadTimeout(
+    () =>
+      Promise.all([
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.workshopsTableId,
+          queries: [Query.orderDesc("eventDate"), Query.limit(100)],
+          total: true,
+        }),
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.workshopRegistrationsTableId,
+          queries: [Query.limit(1)],
+          total: true,
+        }),
+      ]),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "listAdminWorkshops.listRows",
+    }
+  );
 
   const allRows = allWsRes.rows || [];
   const totalWorkshops = allWsRes.total || allRows.length;
@@ -301,11 +319,18 @@ export async function listAdminWorkshops({
 
 export async function getAdminWorkshop(id) {
   const { tablesDB } = getAppwriteServer();
-  const row = await tablesDB.getRow({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.workshopsTableId,
-    rowId: id,
-  });
+  const row = await withReadTimeout(
+    () =>
+      tablesDB.getRow({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.workshopsTableId,
+        rowId: id,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "getAdminWorkshop.getRow",
+    }
+  );
   const statsMap = await getWorkshopSeatStats(tablesDB, [row.$id]);
   const s = statsMap.get(row.$id) || { seatsBooked: 0, registrationCount: 0 };
   return mapWorkshopRow(row, s.seatsBooked, s.registrationCount);
@@ -479,6 +504,7 @@ export async function createPublicWorkshopRegistration({
   numberOfParticipants = 1,
   message = "",
   idempotencyKey = "",
+  tablesDBOverride = null,
 }) {
   const name = String(customerName || "").trim();
   if (!name || name.length > 120) {
@@ -501,7 +527,7 @@ export async function createPublicWorkshopRegistration({
     throw new Error("Number of participants must be between 1 and 20.");
   }
 
-  const { tablesDB } = getAppwriteServer();
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
 
   // 1. Verify workshop exists, is published, and is not in the past
   const workshop = await tablesDB.getRow({
@@ -707,12 +733,19 @@ export async function listAdminWorkshopRegistrations(
     queries.push(Query.equal("status", status));
   }
 
-  const res = await tablesDB.listRows({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.workshopRegistrationsTableId,
-    queries,
-    total: true,
-  });
+  const res = await withReadTimeout(
+    () =>
+      tablesDB.listRows({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.workshopRegistrationsTableId,
+        queries,
+        total: true,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "listAdminWorkshopRegistrations.listRows",
+    }
+  );
 
   let rows = res.rows || [];
   const term = normalizeSearchTerm(search);

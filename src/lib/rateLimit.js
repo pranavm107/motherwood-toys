@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { logger, sanitizeError } from "./logger.js";
 
 /**
  * Central, configurable rate-limit policies for MotherWood Toys.
@@ -139,7 +140,14 @@ export async function enforceRateLimit(
 
   if (!redisClient && !limiterOverride) {
     if (isProductionEnv()) {
-      console.error("Rate limiter unavailable in production: missing Upstash configuration.");
+      logger.error("rate_limit.unavailable", {
+        service: "upstash-redis",
+        operation: "enforceRateLimit",
+        policy: policyName,
+        outcome: "fail_closed",
+        errorCategory: "missing_configuration",
+        httpStatus: 503,
+      });
       return {
         allowed: false,
         unavailable: true,
@@ -149,9 +157,12 @@ export async function enforceRateLimit(
 
     if (!loggedDevFallback) {
       loggedDevFallback = true;
-      console.warn(
-        "[rateLimit] UPSTASH_REDIS_REST_URL/TOKEN not set; using isolated local development fallback."
-      );
+      logger.warn("rate_limit.dev_fallback", {
+        service: "upstash-redis",
+        operation: "enforceRateLimit",
+        policy: policyName,
+        outcome: "dev_in_memory",
+      });
     }
     return devInMemoryRateLimit(policyName, hashedKey);
   }
@@ -171,9 +182,12 @@ export async function enforceRateLimit(
       unavailable: false,
     };
   } catch (error) {
-    console.error("Rate limiter Redis error:", {
+    logger.error("rate_limit.redis_error", {
+      service: "upstash-redis",
+      operation: "enforceRateLimit",
       policy: policyName,
-      name: error?.name || "Error",
+      outcome: isProductionEnv() ? "fail_closed" : "dev_in_memory",
+      ...sanitizeError(error, { fallbackCategory: "upstream_unavailable" }),
     });
 
     if (isProductionEnv()) {
@@ -229,8 +243,11 @@ export async function checkDuplicateSubmission(
     // Upstash returns "OK" when key was set, null when key already existed
     return { duplicate: res === null, unavailable: false };
   } catch (error) {
-    console.error("Duplicate guard Redis error:", {
-      name: error?.name || "Error",
+    logger.error("dedupe.redis_error", {
+      service: "upstash-redis",
+      operation: "checkDuplicateSubmission",
+      outcome: isProductionEnv() ? "fail_closed" : "dev_fallback",
+      ...sanitizeError(error, { fallbackCategory: "upstream_unavailable" }),
     });
     if (isProductionEnv()) {
       return { duplicate: false, unavailable: true };

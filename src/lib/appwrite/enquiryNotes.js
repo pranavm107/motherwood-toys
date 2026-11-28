@@ -1,6 +1,7 @@
 import { ID, Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
+import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
 
 const MAX_NOTE_LENGTH = 2000;
 const VALID_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
@@ -66,18 +67,28 @@ export async function listEnquiryNotes(enquiryId) {
   validateId(enquiryId, "enquiry ID");
   const { tablesDB } = getAppwriteServer();
 
-  await assertEnquiryExists(tablesDB, enquiryId);
-
-  const res = await tablesDB.listRows({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.enquiryNotesTableId,
-    queries: [
-      Query.equal("enquiryId", enquiryId),
-      Query.orderAsc("$createdAt"),
-      Query.limit(100),
-    ],
-    total: true,
+  await withReadTimeout(() => assertEnquiryExists(tablesDB, enquiryId), {
+    timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+    operation: "listEnquiryNotes.assertEnquiryExists",
   });
+
+  const res = await withReadTimeout(
+    () =>
+      tablesDB.listRows({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.enquiryNotesTableId,
+        queries: [
+          Query.equal("enquiryId", enquiryId),
+          Query.orderAsc("$createdAt"),
+          Query.limit(100),
+        ],
+        total: true,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "listEnquiryNotes.listRows",
+    }
+  );
 
   return {
     total: res.total || 0,

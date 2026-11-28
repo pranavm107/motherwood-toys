@@ -3,6 +3,11 @@ import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, uploadMediaFile } from "./storage.js";
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
+import {
+  APPWRITE_READ_TIMEOUTS,
+  logAppwriteReadEvent,
+  withReadTimeout,
+} from "./readTimeout.js";
 
 export const ENQUIRY_TYPES = {
   GENERAL: { value: "GENERAL", label: "General Enquiry" },
@@ -76,7 +81,13 @@ export async function resolveProductsMap(tablesDB, productIds) {
       }
     }
     return map;
-  } catch {
+  } catch (error) {
+    logAppwriteReadEvent({
+      operation: "resolveProductsMap",
+      outcome: "degraded",
+      category: "read_error",
+      error,
+    });
     return new Map();
   }
 }
@@ -91,6 +102,7 @@ export async function createPublicEnquiry({
   message,
   referenceFile = null,
   source = "website",
+  tablesDBOverride = null,
 }) {
   const name = String(customerName || "").trim();
   if (!name || name.length > 120) {
@@ -130,7 +142,7 @@ export async function createPublicEnquiry({
     });
   }
 
-  const { tablesDB } = getAppwriteServer();
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
 
   try {
     const row = await tablesDB.createRow({
@@ -176,39 +188,68 @@ function extractExactTotal(settledResult) {
 }
 
 export async function getEnquirySummaryCounts(tablesDB) {
-  const [totalRes, newRes, contactedRes, inProgressRes, completedRes] =
-    await Promise.allSettled([
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: [Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: [Query.equal("status", "NEW"), Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: [Query.equal("status", "CONTACTED"), Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: [Query.equal("status", "IN_PROGRESS"), Query.limit(1)],
-        total: true,
-      }),
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: [Query.equal("status", "COMPLETED"), Query.limit(1)],
-        total: true,
-      }),
-    ]);
+  let totalRes;
+  let newRes;
+  let contactedRes;
+  let inProgressRes;
+  let completedRes;
+  try {
+    [totalRes, newRes, contactedRes, inProgressRes, completedRes] =
+      await withReadTimeout(
+        () =>
+          Promise.allSettled([
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [Query.limit(1)],
+              total: true,
+            }),
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [Query.equal("status", "NEW"), Query.limit(1)],
+              total: true,
+            }),
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [Query.equal("status", "CONTACTED"), Query.limit(1)],
+              total: true,
+            }),
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [Query.equal("status", "IN_PROGRESS"), Query.limit(1)],
+              total: true,
+            }),
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [Query.equal("status", "COMPLETED"), Query.limit(1)],
+              total: true,
+            }),
+          ]),
+        {
+          timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+          operation: "getEnquirySummaryCounts",
+        }
+      );
+  } catch (error) {
+    logAppwriteReadEvent({
+      operation: "getEnquirySummaryCounts",
+      outcome: "degraded",
+      category: "timeout",
+      error,
+    });
+    return {
+      total: null,
+      NEW: null,
+      CONTACTED: null,
+      IN_PROGRESS: null,
+      COMPLETED: null,
+      partial: true,
+    };
+  }
 
   const total = extractExactTotal(totalRes);
   const NEW = extractExactTotal(newRes);
@@ -239,6 +280,7 @@ export async function listAdminEnquiries({
   limit = 10,
   includeSummary = true,
   tablesDBOverride = null,
+  readTimeoutMs = APPWRITE_READ_TIMEOUTS.adminRead,
 } = {}) {
   const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
 
@@ -269,17 +311,24 @@ export async function listAdminEnquiries({
   if (!term) {
     // True server-side pagination when no free-text search filter is active
     const offset = (safePage - 1) * safeLimit;
-    const res = await tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.enquiriesTableId,
-      queries: [
-        ...filterQueries,
-        orderQuery,
-        Query.limit(safeLimit),
-        Query.offset(offset),
-      ],
-      total: true,
-    });
+    const res = await withReadTimeout(
+      () =>
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.enquiriesTableId,
+          queries: [
+            ...filterQueries,
+            orderQuery,
+            Query.limit(safeLimit),
+            Query.offset(offset),
+          ],
+          total: true,
+        }),
+      {
+        timeoutMs: readTimeoutMs,
+        operation: "listAdminEnquiries.listRows",
+      }
+    );
     pagedRows = res.rows || [];
     total = res.total || 0;
     const totalPages = Math.max(1, Math.ceil(total / safeLimit));
@@ -288,17 +337,24 @@ export async function listAdminEnquiries({
       actualPage = totalPages;
       if (total > 0) {
         const clampedOffset = (actualPage - 1) * safeLimit;
-        const clampedRes = await tablesDB.listRows({
-          databaseId: appwriteConfig.databaseId,
-          tableId: appwriteConfig.enquiriesTableId,
-          queries: [
-            ...filterQueries,
-            orderQuery,
-            Query.limit(safeLimit),
-            Query.offset(clampedOffset),
-          ],
-          total: true,
-        });
+        const clampedRes = await withReadTimeout(
+          () =>
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [
+                ...filterQueries,
+                orderQuery,
+                Query.limit(safeLimit),
+                Query.offset(clampedOffset),
+              ],
+              total: true,
+            }),
+          {
+            timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+            operation: "listAdminEnquiries.clampedListRows",
+          }
+        );
         pagedRows = clampedRes.rows || [];
         total = clampedRes.total ?? total;
       } else {
@@ -316,12 +372,19 @@ export async function listAdminEnquiries({
         scanQueries.push(Query.cursorAfter(cursor));
       }
 
-      const res = await tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.enquiriesTableId,
-        queries: scanQueries,
-        total: false,
-      });
+      const res = await withReadTimeout(
+        () =>
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.enquiriesTableId,
+            queries: scanQueries,
+            total: false,
+          }),
+        {
+          timeoutMs: readTimeoutMs,
+          operation: "listAdminEnquiries.searchScan",
+        }
+      );
 
       const batch = res.rows || [];
       for (const r of batch) {
@@ -339,17 +402,24 @@ export async function listAdminEnquiries({
 
       // On the final scan page, peek 1 row to detect if matching-filter records exceed 1,000
       if (scanPage === MAX_SCAN_PAGES - 1) {
-        const peekRes = await tablesDB.listRows({
-          databaseId: appwriteConfig.databaseId,
-          tableId: appwriteConfig.enquiriesTableId,
-          queries: [
-            ...filterQueries,
-            orderQuery,
-            Query.limit(1),
-            Query.cursorAfter(cursor),
-          ],
-          total: false,
-        });
+        const peekRes = await withReadTimeout(
+          () =>
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.enquiriesTableId,
+              queries: [
+                ...filterQueries,
+                orderQuery,
+                Query.limit(1),
+                Query.cursorAfter(cursor),
+              ],
+              total: false,
+            }),
+          {
+            timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+            operation: "listAdminEnquiries.searchPeek",
+          }
+        );
         searchTruncated = (peekRes.rows || []).length > 0;
       }
     }
@@ -388,11 +458,18 @@ export async function listAdminEnquiries({
 
 export async function getAdminEnquiry(id) {
   const { tablesDB } = getAppwriteServer();
-  const row = await tablesDB.getRow({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.enquiriesTableId,
-    rowId: id,
-  });
+  const row = await withReadTimeout(
+    () =>
+      tablesDB.getRow({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.enquiriesTableId,
+        rowId: id,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+      operation: "getAdminEnquiry.getRow",
+    }
+  );
 
   const productMap = await resolveProductsMap(tablesDB, [row.productId]);
   return mapEnquiryRow(row, productMap.get(row.productId) || null);

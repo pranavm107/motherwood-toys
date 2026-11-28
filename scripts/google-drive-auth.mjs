@@ -14,6 +14,7 @@
 import crypto from "node:crypto";
 import http from "node:http";
 import { google } from "googleapis";
+import { logger, sanitizeError } from "../src/lib/logger.js";
 import {
   createOAuth2Client,
   DRIVE_SCOPE,
@@ -125,21 +126,21 @@ export async function runOAuthSetup() {
   console.log(
     `Root folder "${rootFolder.name}" ${rootFolder.created ? "created" : "reused"} (daily/ and monthly/ ready).`
   );
-  console.log("\nAdd these values to .env.local (never commit them to git) and GitHub Secrets:\n");
+  console.log("\nAdd GOOGLE_DRIVE_BACKUP_FOLDER_ID to .env.local (never commit it to git) and GitHub Secrets:\n");
   console.log(`GOOGLE_DRIVE_BACKUP_FOLDER_ID=${rootFolder.id}`);
-  if (process.stdout.isTTY) {
-    console.log(`GOOGLE_OAUTH_REFRESH_TOKEN=${tokens.refresh_token}`);
-  } else {
-    console.log(
-      "GOOGLE_OAUTH_REFRESH_TOKEN=<obtained; re-run in an interactive terminal to display>"
-    );
-  }
-  console.log("\nTip: Clear your terminal history/scrollback after saving the refresh token.\n");
+  console.log(
+    "Google OAuth refresh token obtained; store it securely in .env.local and GitHub Secrets (never printed to logs or stdout)."
+  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   runOAuthSetup().catch((err) => {
-    console.error("OAuth setup failed:", err.message);
+    logger.error("oauth.setup.failed", {
+      service: "google-oauth",
+      operation: "runOAuthSetup",
+      outcome: "failed",
+      ...sanitizeError(err, { fallbackCategory: "oauth_setup_error" }),
+    });
     process.exit(1);
   });
 }

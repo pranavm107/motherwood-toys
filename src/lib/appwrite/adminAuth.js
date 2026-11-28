@@ -1,5 +1,11 @@
 import { Account, Client } from "node-appwrite";
 import { appwriteConfig, validateServerConfig } from "./config.js";
+import {
+  APPWRITE_READ_TIMEOUTS,
+  isAppwriteReadTimeoutError,
+  withReadTimeout,
+} from "./readTimeout.js";
+import { logger, sanitizeError } from "../logger.js";
 
 const UNSAFE_HTTP_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -115,7 +121,10 @@ export function isAuthorizedAdmin(user) {
  * Accepts either an Appwrite JWT (`Authorization: Bearer <jwt>`) or an Appwrite
  * session cookie (`a_session_<projectId>`).
  */
-export async function requireAdmin(request, { accountFactory = null } = {}) {
+export async function requireAdmin(
+  request,
+  { accountFactory = null, timeoutMs = APPWRITE_READ_TIMEOUTS.sessionVerify } = {}
+) {
   try {
     validateServerConfig();
 
@@ -161,10 +170,20 @@ export async function requireAdmin(request, { accountFactory = null } = {}) {
       account = new Account(userClient);
     }
 
-    const user = await account.get();
+    const user = await withReadTimeout(() => account.get(), {
+      timeoutMs,
+      operation: "requireAdmin.account.get",
+    });
 
     const check = isAuthorizedAdmin(user);
     if (!check.allowed) {
+      logger.warn("auth.session.denied", {
+        service: "appwrite-auth",
+        operation: "requireAdmin",
+        outcome: "denied",
+        errorCategory: "authorization_denied",
+        httpStatus: 403,
+      });
       return {
         ok: false,
         status: 403,
@@ -180,7 +199,21 @@ export async function requireAdmin(request, { accountFactory = null } = {}) {
         name: user.name,
       },
     };
-  } catch {
+  } catch (error) {
+    if (isAppwriteReadTimeoutError(error)) {
+      logger.error("auth.session.timeout", {
+        service: "appwrite-auth",
+        operation: "requireAdmin",
+        outcome: "timeout",
+        ...sanitizeError(error, { fallbackCategory: "upstream_timeout", httpStatus: 503 }),
+      });
+      return {
+        ok: false,
+        status: 503,
+        error: "Authentication service is temporarily unavailable.",
+      };
+    }
+
     return {
       ok: false,
       status: 401,
