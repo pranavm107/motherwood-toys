@@ -55,20 +55,25 @@ export function mapEnquiryRow(row, productMeta = null) {
   };
 }
 
-async function resolveProductsMap(tablesDB, productIds) {
-  const uniqueIds = [...new Set(productIds.filter(Boolean))];
+export async function resolveProductsMap(tablesDB, productIds) {
+  const uniqueIds = [...new Set((productIds || []).filter(Boolean))];
   if (!uniqueIds.length) return new Map();
 
+  const map = new Map();
+  const CHUNK_SIZE = 100;
+
   try {
-    const res = await tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.productsTableId,
-      queries: [Query.limit(100)],
-      total: false,
-    });
-    const map = new Map();
-    for (const row of res.rows || []) {
-      map.set(row.$id, { name: row.Name || "", code: row.productcode || "" });
+    for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+      const idChunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+      const res = await tablesDB.listRows({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.productsTableId,
+        queries: [Query.equal("$id", idChunk), Query.limit(CHUNK_SIZE)],
+        total: false,
+      });
+      for (const row of res.rows || []) {
+        map.set(row.$id, { name: row.Name || "", code: row.productcode || "" });
+      }
     }
     return map;
   } catch {
@@ -212,8 +217,9 @@ export async function listAdminEnquiries({
   sort = "newest",
   page = 1,
   limit = 10,
+  tablesDBOverride = null,
 } = {}) {
-  const { tablesDB } = getAppwriteServer();
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
 
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 50);
   const safePage = clampPage(page, 1);
@@ -233,6 +239,10 @@ export async function listAdminEnquiries({
 
   let pagedRows = [];
   let total = 0;
+  let searchTruncated = false;
+  const SCAN_BATCH = 100;
+  const MAX_SCAN_PAGES = 10;
+  const MAX_SEARCH_SCAN = SCAN_BATCH * MAX_SCAN_PAGES;
 
   if (!term) {
     // True server-side pagination when no free-text search filter is active
@@ -251,21 +261,59 @@ export async function listAdminEnquiries({
     pagedRows = res.rows || [];
     total = res.total || 0;
   } else {
-    const res = await tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.enquiriesTableId,
-      queries: [...filterQueries, orderQuery, Query.limit(100)],
-      total: true,
-    });
-    const filtered = (res.rows || []).filter(
-      (r) =>
-        String(r.customerName || "").toLowerCase().includes(term) ||
-        String(r.email || "").toLowerCase().includes(term) ||
-        String(r.phone || "").toLowerCase().includes(term)
-    );
-    total = filtered.length;
-    const offset = (safePage - 1) * safeLimit;
-    pagedRows = filtered.slice(offset, offset + safeLimit);
+    // Bounded cursor-paginated scan (up to 1,000 rows) so searches remain complete beyond 100 rows
+    const matched = [];
+    let cursor = null;
+
+    for (let scanPage = 0; scanPage < MAX_SCAN_PAGES; scanPage++) {
+      const scanQueries = [...filterQueries, orderQuery, Query.limit(SCAN_BATCH)];
+      if (cursor) {
+        scanQueries.push(Query.cursorAfter(cursor));
+      }
+
+      const res = await tablesDB.listRows({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.enquiriesTableId,
+        queries: scanQueries,
+        total: false,
+      });
+
+      const batch = res.rows || [];
+      for (const r of batch) {
+        if (
+          String(r.customerName || "").toLowerCase().includes(term) ||
+          String(r.email || "").toLowerCase().includes(term) ||
+          String(r.phone || "").toLowerCase().includes(term)
+        ) {
+          matched.push(r);
+        }
+      }
+
+      if (batch.length < SCAN_BATCH) break;
+      cursor = batch[batch.length - 1].$id;
+
+      // On the final scan page, peek 1 row to detect if matching-filter records exceed 1,000
+      if (scanPage === MAX_SCAN_PAGES - 1) {
+        const peekRes = await tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.enquiriesTableId,
+          queries: [
+            ...filterQueries,
+            orderQuery,
+            Query.limit(1),
+            Query.cursorAfter(cursor),
+          ],
+          total: false,
+        });
+        searchTruncated = (peekRes.rows || []).length > 0;
+      }
+    }
+
+    total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+    const clampedPage = Math.min(safePage, totalPages);
+    const offset = (clampedPage - 1) * safeLimit;
+    pagedRows = matched.slice(offset, offset + safeLimit);
   }
 
   const [summary, productMap] = await Promise.all([
@@ -280,14 +328,17 @@ export async function listAdminEnquiries({
     mapEnquiryRow(row, productMap.get(row.productId) || null)
   );
 
+  const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+
   return {
     summary,
     enquiries,
     pagination: {
-      page: safePage,
+      page: Math.min(safePage, totalPages),
       limit: safeLimit,
       total,
-      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+      totalPages,
+      ...(term ? { searchTruncated, scannedLimit: MAX_SEARCH_SCAN } : {}),
     },
   };
 }

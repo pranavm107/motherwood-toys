@@ -471,6 +471,14 @@ export default function AdminEnquiriesClient() {
             </table>
           </div>
 
+          {pagination.searchTruncated && (
+            <p className="pt-2 text-xs text-[#8C5A32]">
+              Showing matches from the first{" "}
+              {(pagination.scannedLimit || 1000).toLocaleString()} enquiries.
+              Narrow your type or status filter to search older records.
+            </p>
+          )}
+
           {pagination.totalPages > 1 && (
             <div className="flex items-center justify-between pt-2 text-xs text-[#5C4E43]">
               <span>

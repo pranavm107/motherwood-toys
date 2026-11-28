@@ -151,26 +151,55 @@ export function mapWorkshopRow(row, seatsBooked = 0, registrationCount = 0) {
   };
 }
 
-async function getWorkshopSeatStats(tablesDB, workshopIds) {
+export async function getWorkshopSeatStats(tablesDB, workshopIds) {
+  const uniqueIds = [...new Set((workshopIds || []).filter(Boolean))];
   const map = new Map();
-  if (!workshopIds.length) return map;
+  if (!uniqueIds.length) return map;
+
+  const idSet = new Set(uniqueIds);
+  const seenRowIds = new Set();
+  const CHUNK_SIZE = 100;
+  const PAGE_LIMIT = 100;
+  const MAX_PAGES = 20;
 
   try {
-    const res = await tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.workshopRegistrationsTableId,
-      queries: [Query.limit(500)],
-      total: false,
-    });
+    for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+      const idChunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+      let cursor = null;
 
-    for (const reg of res.rows || []) {
-      const wid = reg.workshopId;
-      if (!wid || !workshopIds.includes(wid)) continue;
-      if (!map.has(wid)) map.set(wid, { seatsBooked: 0, registrationCount: 0 });
-      const entry = map.get(wid);
-      entry.registrationCount += 1;
-      if (reg.status !== "CANCELLED") {
-        entry.seatsBooked += Number(reg.numberOfParticipants || 1);
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const queries = [
+          Query.equal("workshopId", idChunk),
+          Query.limit(PAGE_LIMIT),
+        ];
+        if (cursor) {
+          queries.push(Query.cursorAfter(cursor));
+        }
+
+        const res = await tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.workshopRegistrationsTableId,
+          queries,
+          total: false,
+        });
+
+        const rows = res.rows || [];
+        for (const reg of rows) {
+          if (reg.$id && seenRowIds.has(reg.$id)) continue;
+          if (reg.$id) seenRowIds.add(reg.$id);
+
+          const wid = reg.workshopId;
+          if (!wid || !idSet.has(wid)) continue;
+          if (!map.has(wid)) map.set(wid, { seatsBooked: 0, registrationCount: 0 });
+          const entry = map.get(wid);
+          entry.registrationCount += 1;
+          if (reg.status !== "CANCELLED") {
+            entry.seatsBooked += Number(reg.numberOfParticipants || 1);
+          }
+        }
+
+        if (rows.length < PAGE_LIMIT) break;
+        cursor = rows[rows.length - 1].$id;
       }
     }
   } catch {
@@ -185,8 +214,9 @@ export async function listAdminWorkshops({
   timeframe = "ALL",
   page = 1,
   limit = 10,
+  tablesDBOverride = null,
 } = {}) {
-  const { tablesDB } = getAppwriteServer();
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 50);
   const safePage = clampPage(page, 1);
 

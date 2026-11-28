@@ -155,24 +155,51 @@ function buildAppwriteProductPayload(input, { partial = false } = {}) {
   return payload;
 }
 
-async function listImagesForProducts(tablesDB, productIds) {
-  if (!productIds.length) return new Map();
+export async function listImagesForProducts(tablesDB, productIds) {
+  const uniqueIds = [...new Set((productIds || []).filter(Boolean))];
+  if (!uniqueIds.length) return new Map();
+
+  const idSet = new Set(uniqueIds);
+  const map = new Map();
+  const CHUNK_SIZE = 100;
+  const PAGE_LIMIT = 100;
+  const MAX_PAGES = 20;
 
   try {
-    const res = await tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.productImagesTableId,
-      queries: [Query.orderAsc("displayOrder"), Query.limit(100)],
-      total: false,
-    });
+    for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+      const idChunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+      let cursor = null;
 
-    const map = new Map();
-    for (const row of res.rows || []) {
-      const pid = row.productId;
-      if (!pid || !productIds.includes(pid)) continue;
-      if (!map.has(pid)) map.set(pid, []);
-      map.get(pid).push(row);
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const queries = [
+          Query.equal("productId", idChunk),
+          Query.orderAsc("displayOrder"),
+          Query.limit(PAGE_LIMIT),
+        ];
+        if (cursor) {
+          queries.push(Query.cursorAfter(cursor));
+        }
+
+        const res = await tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.productImagesTableId,
+          queries,
+          total: false,
+        });
+
+        const rows = res.rows || [];
+        for (const row of rows) {
+          const pid = row.productId;
+          if (!pid || !idSet.has(pid)) continue;
+          if (!map.has(pid)) map.set(pid, []);
+          map.get(pid).push(row);
+        }
+
+        if (rows.length < PAGE_LIMIT) break;
+        cursor = rows[rows.length - 1].$id;
+      }
     }
+
     return map;
   } catch {
     return new Map();
