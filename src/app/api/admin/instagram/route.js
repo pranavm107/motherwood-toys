@@ -50,7 +50,7 @@ export async function POST(request) {
 
   try {
     const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
         { ok: false, error: "Invalid JSON request body." },
         { status: 400 }
@@ -61,9 +61,16 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, post }, { status: 201 });
   } catch (error) {
     const isClient = !error?.code || (error.code >= 400 && error.code < 500);
+    const status = isClient ? 400 : 500;
     return NextResponse.json(
-      { ok: false, error: error?.message || "Unable to create Instagram post." },
-      { status: isClient ? 400 : 500 }
+      {
+        ok: false,
+        error:
+          status >= 500
+            ? "Unable to create Instagram post."
+            : error?.message || "Unable to create Instagram post.",
+      },
+      { status }
     );
   }
 }

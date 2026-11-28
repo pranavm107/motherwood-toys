@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import { Account, Client } from "node-appwrite";
+import { verifyAdminCsrfOrigin } from "@/lib/appwrite/adminAuth";
 import { appwriteConfig, validateServerConfig } from "@/lib/appwrite/config";
 
 export async function POST(request) {
   try {
+    const csrfCheck = verifyAdminCsrfOrigin(request);
+    if (!csrfCheck.ok) {
+      return NextResponse.json(
+        { ok: false, error: csrfCheck.error },
+        { status: csrfCheck.status }
+      );
+    }
+
     validateServerConfig();
 
     const cookieName = `a_session_${appwriteConfig.projectId}`;

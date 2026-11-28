@@ -273,6 +273,7 @@ export default function PublicWorkshopsList() {
                   <input
                     type="text"
                     required
+                    maxLength={120}
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Meera"
@@ -315,6 +316,7 @@ export default function PublicWorkshopsList() {
                     </label>
                     <input
                       type="email"
+                      maxLength={254}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
@@ -329,6 +331,7 @@ export default function PublicWorkshopsList() {
                   </label>
                   <textarea
                     rows={2}
+                    maxLength={1000}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3 py-2 text-sm"

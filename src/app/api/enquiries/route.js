@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createPublicEnquiry } from "@/lib/appwrite/enquiries";
 import { getTrustedClientIp } from "@/lib/requestIp";
 import { checkDuplicateSubmission, enforceRateLimit } from "@/lib/rateLimit";
+import { parseJsonBody } from "@/lib/requestValidation";
 
 export async function POST(request) {
   try {
@@ -76,13 +77,14 @@ export async function POST(request) {
         source: formData.get("source") || "website",
       };
     } else {
-      const body = await request.json().catch(() => null);
-      if (!body || typeof body !== "object") {
+      const parsed = await parseJsonBody(request, { maxBytes: 32 * 1024 });
+      if (!parsed.ok) {
         return NextResponse.json(
-          { ok: false, error: "Invalid request payload." },
-          { status: 400 }
+          { ok: false, error: parsed.error },
+          { status: parsed.status }
         );
       }
+      const body = parsed.data;
       payload = {
         customerName: body.customerName,
         phone: body.phone,
@@ -131,6 +133,7 @@ export async function POST(request) {
 
     const isValidation =
       error?.message?.includes("Please enter") ||
+      error?.message?.includes("characters or fewer") ||
       error?.message?.includes("Unsupported") ||
       error?.message?.includes("5 MB") ||
       error?.message?.includes("empty") ||

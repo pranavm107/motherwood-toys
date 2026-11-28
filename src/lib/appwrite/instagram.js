@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
+import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 
 const ALLOWED_CONTENT_TYPES = ["IMAGE", "REEL"];
 const ALLOWED_INSTAGRAM_HOSTS = ["www.instagram.com", "instagram.com"];
@@ -138,7 +139,7 @@ export async function listAdminInstagramPosts({
 } = {}) {
   const { tablesDB } = getAppwriteServer();
   const safeLimit = Math.min(Math.max(Number(limit) || 12, 1), 50);
-  const safePage = Math.max(Number(page) || 1, 1);
+  const safePage = clampPage(page, 1);
 
   const orderQuery =
     sort === "newest"
@@ -169,7 +170,7 @@ export async function listAdminInstagramPosts({
     filtered = filtered.filter((r) => !r.published);
   }
 
-  const term = String(search || "").trim().toLowerCase();
+  const term = normalizeSearchTerm(search);
   if (term) {
     filtered = filtered.filter(
       (r) =>

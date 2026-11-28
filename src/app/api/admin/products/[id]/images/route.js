@@ -50,16 +50,16 @@ export async function POST(request, { params }) {
   }
 }
 
-export async function DELETE(request) {
+export async function DELETE(request, { params }) {
   const auth = await requireAdmin(request);
   if (!auth.ok) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   }
 
   try {
+    const { id } = await params;
     const body = await request.json().catch(() => null);
     const imageRowId = String(body?.imageRowId || "").trim();
-    const fileId = body?.fileId ? String(body.fileId).trim() : undefined;
 
     if (!imageRowId) {
       return NextResponse.json(
@@ -68,12 +68,22 @@ export async function DELETE(request) {
       );
     }
 
-    const result = await removeAdminProductImage({ imageRowId, fileId });
+    const result = await removeAdminProductImage({
+      productId: id,
+      imageRowId,
+    });
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
-    const status = error?.code === 404 ? 404 : 500;
+    const status =
+      error?.statusCode || (error?.code === 404 ? 404 : 500);
     return NextResponse.json(
-      { ok: false, error: "Unable to delete product image." },
+      {
+        ok: false,
+        error:
+          status === 404
+            ? "Product image not found."
+            : "Unable to delete product image.",
+      },
       { status }
     );
   }

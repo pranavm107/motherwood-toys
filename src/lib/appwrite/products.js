@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
+import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 
 const ALLOWED_CATEGORIES = [
   "Swings & Movement",
@@ -258,7 +259,7 @@ export async function listAdminProducts({
   const { tablesDB } = getAppwriteServer();
 
   const safeLimit = Math.min(Math.max(Number(limit) || 8, 1), 50);
-  const safePage = Math.max(Number(page) || 1, 1);
+  const safePage = clampPage(page, 1);
 
   const queries = [Query.limit(100), Query.orderDesc("$createdAt")];
   if (category && category !== "All") {
@@ -278,7 +279,7 @@ export async function listAdminProducts({
   });
 
   let rows = res.rows || [];
-  const term = String(search || "").trim().toLowerCase();
+  const term = normalizeSearchTerm(search);
   if (term) {
     rows = rows.filter(
       (r) =>
@@ -470,8 +471,36 @@ export async function addAdminProductImage({
   }
 }
 
-export async function removeAdminProductImage({ imageRowId, fileId }) {
-  const { tablesDB } = getAppwriteServer();
+export async function removeAdminProductImage({
+  productId,
+  imageRowId,
+  tablesDBOverride = null,
+  deleteMediaFileOverride = null,
+}) {
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+  const deleteFileFn = deleteMediaFileOverride || deleteMediaFile;
+
+  let existing;
+  try {
+    existing = await tablesDB.getRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.productImagesTableId,
+      rowId: imageRowId,
+    });
+  } catch (error) {
+    if (error?.code === 404) {
+      const err = new Error("Product image not found.");
+      err.statusCode = 404;
+      throw err;
+    }
+    throw error;
+  }
+
+  if (!productId || existing.productId !== productId) {
+    const err = new Error("Product image does not belong to this product.");
+    err.statusCode = 404;
+    throw err;
+  }
 
   await tablesDB.deleteRow({
     databaseId: appwriteConfig.databaseId,
@@ -479,9 +508,9 @@ export async function removeAdminProductImage({ imageRowId, fileId }) {
     rowId: imageRowId,
   });
 
-  if (fileId) {
+  if (existing.fileId) {
     try {
-      await deleteMediaFile(fileId);
+      await deleteFileFn(existing.fileId);
     } catch {
       // File may already be removed
     }

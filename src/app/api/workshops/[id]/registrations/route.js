@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createPublicWorkshopRegistration } from "@/lib/appwrite/workshops";
 import { getTrustedClientIp } from "@/lib/requestIp";
 import { checkDuplicateSubmission, enforceRateLimit } from "@/lib/rateLimit";
+import { parseJsonBody } from "@/lib/requestValidation";
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 
@@ -45,13 +46,14 @@ export async function POST(request, { params }) {
       );
     }
 
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") {
+    const parsed = await parseJsonBody(request, { maxBytes: 16 * 1024 });
+    if (!parsed.ok) {
       return NextResponse.json(
-        { ok: false, error: "Invalid request payload." },
-        { status: 400 }
+        { ok: false, error: parsed.error },
+        { status: parsed.status }
       );
     }
+    const body = parsed.data;
 
     const idempotencyKey =
       request.headers.get("idempotency-key") || body.idempotencyKey || "";

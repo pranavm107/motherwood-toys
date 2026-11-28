@@ -48,7 +48,7 @@ export async function POST(request) {
 
   try {
     const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
         { ok: false, error: "Invalid JSON request body." },
         { status: 400 }
@@ -64,16 +64,20 @@ export async function POST(request) {
     });
 
     const isClientError =
-      !error?.code || (error.code >= 400 && error.code < 500);
+      typeof error?.code === "number" && error.code >= 400 && error.code < 500;
+    const isValidation =
+      error?.name === "Error" && !error?.code && Boolean(error?.message);
+    const status = isClientError || isValidation ? 400 : 500;
 
     return NextResponse.json(
       {
         ok: false,
         error:
-          error?.message ||
-          "Unable to create product. Check required fields and schema.",
+          status >= 500
+            ? "Unable to create product. Check required fields and schema."
+            : error.message,
       },
-      { status: isClientError ? 400 : 500 }
+      { status }
     );
   }
 }

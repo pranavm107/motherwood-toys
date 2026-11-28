@@ -3,6 +3,7 @@ import { ID, Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
+import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 
 export const REGISTRATION_STATUSES = [
   "CONFIRMED",
@@ -187,7 +188,7 @@ export async function listAdminWorkshops({
 } = {}) {
   const { tablesDB } = getAppwriteServer();
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 50);
-  const safePage = Math.max(Number(page) || 1, 1);
+  const safePage = clampPage(page, 1);
 
   const [allWsRes, regTotalRes] = await Promise.all([
     tablesDB.listRows({
@@ -224,7 +225,7 @@ export async function listAdminWorkshops({
     filtered = filtered.filter((r) => isWorkshopPast(r.eventDate));
   }
 
-  const term = String(search || "").trim().toLowerCase();
+  const term = normalizeSearchTerm(search);
   if (term) {
     filtered = filtered.filter(
       (r) =>
@@ -460,7 +461,7 @@ export async function createPublicWorkshopRegistration({
   }
 
   const cleanEmail = String(email || "").trim();
-  if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+  if (cleanEmail && (cleanEmail.length > 254 || !EMAIL_REGEX.test(cleanEmail))) {
     throw new Error("Please enter a valid email address.");
   }
 
@@ -683,7 +684,7 @@ export async function listAdminWorkshopRegistrations(
   });
 
   let rows = res.rows || [];
-  const term = String(search || "").trim().toLowerCase();
+  const term = normalizeSearchTerm(search);
   if (term) {
     rows = rows.filter(
       (r) =>

@@ -1,5 +1,89 @@
 import { Account, Client } from "node-appwrite";
-import { appwriteConfig, validateServerConfig } from "./config";
+import { appwriteConfig, validateServerConfig } from "./config.js";
+
+const UNSAFE_HTTP_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function getAllowedOrigins(request) {
+  const allowed = new Set();
+
+  const forwardedHost = request.headers?.get("x-forwarded-host");
+  const host = (forwardedHost || request.headers?.get("host") || "")
+    .split(",")[0]
+    .trim();
+
+  if (host) {
+    const proto = (
+      request.headers?.get("x-forwarded-proto") ||
+      (host.startsWith("localhost") || host.startsWith("127.0.0.1")
+        ? "http"
+        : "https")
+    )
+      .split(",")[0]
+      .trim();
+    allowed.add(`${proto}://${host}`);
+  }
+
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    try {
+      allowed.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).origin);
+    } catch {
+      // Ignore malformed env URL
+    }
+  }
+
+  return allowed;
+}
+
+/**
+ * Validates same-origin CSRF headers for cookie-authenticated unsafe requests.
+ */
+export function verifyAdminCsrfOrigin(request) {
+  const method = String(request?.method || "GET").toUpperCase();
+  if (!UNSAFE_HTTP_METHODS.has(method)) {
+    return { ok: true };
+  }
+
+  const originHeader = request.headers?.get("origin");
+  const refererHeader = request.headers?.get("referer");
+  const allowedOrigins = getAllowedOrigins(request);
+
+  if (originHeader !== null && originHeader !== undefined) {
+    if (originHeader === "null" || !allowedOrigins.has(originHeader)) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Cross-origin request blocked.",
+      };
+    }
+    return { ok: true };
+  }
+
+  if (refererHeader) {
+    try {
+      const refOrigin = new URL(refererHeader).origin;
+      if (!allowedOrigins.has(refOrigin)) {
+        return {
+          ok: false,
+          status: 403,
+          error: "Cross-origin request blocked.",
+        };
+      }
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        status: 403,
+        error: "Cross-origin request blocked.",
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    status: 403,
+    error: "Cross-origin request blocked: missing Origin or Referer.",
+  };
+}
 
 export function isAuthorizedAdmin(user) {
   if (!user || user.status === false) {
@@ -31,7 +115,7 @@ export function isAuthorizedAdmin(user) {
  * Accepts either an Appwrite JWT (`Authorization: Bearer <jwt>`) or an Appwrite
  * session cookie (`a_session_<projectId>`).
  */
-export async function requireAdmin(request) {
+export async function requireAdmin(request, { accountFactory = null } = {}) {
   try {
     validateServerConfig();
 
@@ -53,17 +137,30 @@ export async function requireAdmin(request) {
       };
     }
 
-    const userClient = new Client()
-      .setEndpoint(appwriteConfig.endpoint)
-      .setProject(appwriteConfig.projectId);
-
-    if (jwt) {
-      userClient.setJWT(jwt);
-    } else {
-      userClient.setSession(sessionSecret);
+    if (!jwt) {
+      const csrfCheck = verifyAdminCsrfOrigin(request);
+      if (!csrfCheck.ok) {
+        return csrfCheck;
+      }
     }
 
-    const account = new Account(userClient);
+    let account;
+    if (typeof accountFactory === "function") {
+      account = accountFactory({ jwt, sessionSecret });
+    } else {
+      const userClient = new Client()
+        .setEndpoint(appwriteConfig.endpoint)
+        .setProject(appwriteConfig.projectId);
+
+      if (jwt) {
+        userClient.setJWT(jwt);
+      } else {
+        userClient.setSession(sessionSecret);
+      }
+
+      account = new Account(userClient);
+    }
+
     const user = await account.get();
 
     const check = isAuthorizedAdmin(user);

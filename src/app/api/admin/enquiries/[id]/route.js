@@ -67,7 +67,13 @@ export async function PATCH(request, { params }) {
     const status =
       error?.code === 404 ? 404 : isValidation ? 400 : 500;
     return NextResponse.json(
-      { ok: false, error: error?.message || "Unable to update enquiry status." },
+      {
+        ok: false,
+        error:
+          status >= 500
+            ? "Unable to update enquiry status."
+            : error?.message || "Unable to update enquiry status.",
+      },
       { status }
     );
   }

@@ -132,6 +132,7 @@ export default function EnquiryModalTrigger({
                   <input
                     type="text"
                     required
+                    maxLength={120}
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Priya"
@@ -159,6 +160,7 @@ export default function EnquiryModalTrigger({
                   </label>
                   <input
                     type="email"
+                    maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -173,6 +175,8 @@ export default function EnquiryModalTrigger({
                   <textarea
                     rows={3}
                     required
+                    minLength={5}
+                    maxLength={2000}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3 py-2 text-sm text-[#252821]"

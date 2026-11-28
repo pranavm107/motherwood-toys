@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, uploadMediaFile } from "./storage.js";
+import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 
 export const ENQUIRY_TYPES = {
   GENERAL: { value: "GENERAL", label: "General Enquiry" },
@@ -98,13 +99,16 @@ export async function createPublicEnquiry({
   }
 
   const cleanEmail = String(email || "").trim();
-  if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+  if (cleanEmail && (cleanEmail.length > 254 || !EMAIL_REGEX.test(cleanEmail))) {
     throw new Error("Please enter a valid email address.");
   }
 
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage || cleanMessage.length < 5) {
     throw new Error("Please enter your enquiry details (at least 5 characters).");
+  }
+  if (cleanMessage.length > 2000) {
+    throw new Error("Enquiry details must be 2000 characters or fewer.");
   }
 
   const normalizedType = normalizeEnquiryType(enquiryType);
@@ -212,7 +216,7 @@ export async function listAdminEnquiries({
   const { tablesDB } = getAppwriteServer();
 
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 50);
-  const safePage = Math.max(Number(page) || 1, 1);
+  const safePage = clampPage(page, 1);
 
   const filterQueries = [];
   if (enquiryType && enquiryType !== "ALL") {
@@ -225,7 +229,7 @@ export async function listAdminEnquiries({
   const orderQuery =
     sort === "oldest" ? Query.orderAsc("$createdAt") : Query.orderDesc("$createdAt");
 
-  const term = String(search || "").trim().toLowerCase();
+  const term = normalizeSearchTerm(search);
 
   let pagedRows = [];
   let total = 0;
