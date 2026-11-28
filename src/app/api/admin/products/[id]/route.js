@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import {
   deleteAdminProduct,
@@ -42,6 +43,10 @@ export async function PATCH(request, { params }) {
     }
 
     const product = await updateAdminProduct(id, body);
+    revalidateTag("products", "max");
+    if (product?.slug) {
+      revalidateTag(`product-${product.slug}`, "max");
+    }
     return NextResponse.json({ ok: true, product }, { status: 200 });
   } catch (error) {
     console.error("Admin product update error:", {
@@ -72,6 +77,7 @@ export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
     const result = await deleteAdminProduct(id);
+    revalidateTag("products", "max");
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
     console.error("Admin product delete error:", {

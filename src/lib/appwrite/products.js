@@ -327,7 +327,7 @@ export async function getAdminProduct(id) {
   return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || []);
 }
 
-export async function getPublishedProductBySlug(slug) {
+export async function getPublishedProductBySlug(slug, { throwOnError = false } = {}) {
   try {
     const { tablesDB } = getAppwriteServer();
     const res = await tablesDB.listRows({
@@ -346,7 +346,8 @@ export async function getPublishedProductBySlug(slug) {
 
     const imagesMap = await listImagesForProducts(tablesDB, [row.$id]);
     return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || []);
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     return null;
   }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import { updateAdminRegistrationStatus } from "@/lib/appwrite/workshops";
 
@@ -19,6 +20,7 @@ export async function PATCH(request, { params }) {
       status
     );
 
+    revalidateTag("workshops", "max");
     return NextResponse.json({ ok: true, registration }, { status: 200 });
   } catch (error) {
     const status =

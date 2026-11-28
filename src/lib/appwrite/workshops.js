@@ -388,7 +388,7 @@ export async function deleteAdminWorkshop(id) {
   return { deleted: true, id };
 }
 
-export async function listPublicWorkshops() {
+export async function listPublicWorkshops({ throwOnError = false } = {}) {
   try {
     const { tablesDB } = getAppwriteServer();
     const res = await tablesDB.listRows({
@@ -412,7 +412,8 @@ export async function listPublicWorkshops() {
       const s = statsMap.get(row.$id) || { seatsBooked: 0, registrationCount: 0 };
       return mapWorkshopRow(row, s.seatsBooked, s.registrationCount);
     });
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     return [];
   }
 }

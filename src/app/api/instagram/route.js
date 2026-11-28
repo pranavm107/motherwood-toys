@@ -1,8 +1,25 @@
 import { NextResponse } from "next/server";
-import { listPublicInstagramPosts } from "@/lib/appwrite/instagram";
+import { getCachedPublicInstagramPosts } from "@/lib/appwrite/cachedPublic";
 
 export async function GET() {
-  const posts = await listPublicInstagramPosts();
-  return NextResponse.json({ ok: true, posts }, { status: 200 });
+  try {
+    const posts = await getCachedPublicInstagramPosts();
+    return NextResponse.json(
+      { ok: true, posts },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
+  } catch {
+    return NextResponse.json(
+      { ok: true, posts: [] },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
+  }
 }
-

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import {
   createAdminInstagramPost,
@@ -58,6 +59,7 @@ export async function POST(request) {
     }
 
     const post = await createAdminInstagramPost(body);
+    revalidateTag("instagram", "max");
     return NextResponse.json({ ok: true, post }, { status: 201 });
   } catch (error) {
     const isClient = !error?.code || (error.code >= 400 && error.code < 500);

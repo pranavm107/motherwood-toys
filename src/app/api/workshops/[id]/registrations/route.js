@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { createPublicWorkshopRegistration } from "@/lib/appwrite/workshops";
 import { getTrustedClientIp } from "@/lib/requestIp";
 import { checkDuplicateSubmission, enforceRateLimit } from "@/lib/rateLimit";
@@ -95,6 +96,7 @@ export async function POST(request, { params }) {
       idempotencyKey,
     });
 
+    revalidateTag("workshops", "max");
     return NextResponse.json({ ok: true, registration }, { status: 201 });
   } catch (error) {
     const status =

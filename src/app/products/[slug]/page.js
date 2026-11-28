@@ -8,7 +8,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { PRODUCTS, getProductBySlug } from "@/data/products";
-import { getPublishedProductBySlug } from "@/lib/appwrite/products";
+import { getCachedPublishedProductBySlug } from "@/lib/appwrite/cachedPublic";
 import { SITE_CONFIG, getWhatsAppEnquiryUrl } from "@/config/site";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
@@ -69,7 +69,12 @@ function mergeWithCatalogueFallback(appwriteProduct, catalogueProduct) {
 
 async function resolveProductBySlug(slug) {
   const catalogueProduct = getProductBySlug(slug);
-  const appwriteProduct = await getPublishedProductBySlug(slug);
+  let appwriteProduct = null;
+  try {
+    appwriteProduct = await getCachedPublishedProductBySlug(slug);
+  } catch {
+    appwriteProduct = null;
+  }
 
   if (appwriteProduct) {
     return mergeWithCatalogueFallback(appwriteProduct, catalogueProduct);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import { uploadWorkshopCoverImage } from "@/lib/appwrite/workshops";
 
@@ -14,6 +15,7 @@ export async function POST(request, { params }) {
     const file = formData.get("file");
 
     const workshop = await uploadWorkshopCoverImage(id, file);
+    revalidateTag("workshops", "max");
     return NextResponse.json({ ok: true, workshop }, { status: 200 });
   } catch (error) {
     const isValidation =

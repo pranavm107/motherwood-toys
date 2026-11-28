@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import {
   addAdminProductImage,
@@ -27,6 +28,7 @@ export async function POST(request, { params }) {
       displayOrder: displayOrder !== null ? Number(displayOrder) : 1,
     });
 
+    revalidateTag("products", "max");
     return NextResponse.json({ ok: true, image }, { status: 201 });
   } catch (error) {
     console.error("Admin product image upload error:", {
@@ -72,6 +74,7 @@ export async function DELETE(request, { params }) {
       productId: id,
       imageRowId,
     });
+    revalidateTag("products", "max");
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
     const status =

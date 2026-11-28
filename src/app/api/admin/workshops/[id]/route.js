@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import {
   deleteAdminWorkshop,
@@ -42,6 +43,7 @@ export async function PATCH(request, { params }) {
     }
 
     const workshop = await updateAdminWorkshop(id, body);
+    revalidateTag("workshops", "max");
     return NextResponse.json({ ok: true, workshop }, { status: 200 });
   } catch (error) {
     const status =
@@ -68,6 +70,7 @@ export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
     const result = await deleteAdminWorkshop(id);
+    revalidateTag("workshops", "max");
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
     const status = error?.code === 404 ? 404 : 500;

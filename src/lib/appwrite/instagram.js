@@ -345,7 +345,7 @@ export async function deleteAdminInstagramPost(id) {
   return { deleted: true, id };
 }
 
-export async function listPublicInstagramPosts() {
+export async function listPublicInstagramPosts({ throwOnError = false } = {}) {
   try {
     const { tablesDB } = getAppwriteServer();
     const res = await tablesDB.listRows({
@@ -360,7 +360,8 @@ export async function listPublicInstagramPosts() {
     });
 
     return (res.rows || []).map(mapInstagramRow);
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     return [];
   }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import {
   createAdminProduct,
@@ -56,6 +57,10 @@ export async function POST(request) {
     }
 
     const product = await createAdminProduct(body);
+    revalidateTag("products", "max");
+    if (product?.slug) {
+      revalidateTag(`product-${product.slug}`, "max");
+    }
     return NextResponse.json({ ok: true, product }, { status: 201 });
   } catch (error) {
     console.error("Admin product create error:", {
