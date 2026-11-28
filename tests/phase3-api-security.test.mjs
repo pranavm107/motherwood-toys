@@ -274,9 +274,12 @@ test("Public API rate limiter blocks abuse on enquiries policy", async () => {
 test("Local production server enforces Phase 3 API contracts, CORS, private data, and headers", async () => {
   const srv = spawn("npx", ["next", "start", "-p", "3098"], {
     stdio: "ignore",
+    env: { ...process.env, TRUST_PROXY_FORWARDED_FOR: "true" },
   });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const base = "http://127.0.0.1:3098";
+  const rByte = () => Math.floor(Math.random() * 250) + 1;
+  const testIp = `10.${rByte()}.${rByte()}.${rByte()}`;
 
   try {
     let ready = false;
@@ -321,7 +324,10 @@ test("Local production server enforces Phase 3 API contracts, CORS, private data
     // 3. Oversized JSON payload on /api/enquiries -> 413
     const oversizedEnq = await fetch(base + "/api/enquiries", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": testIp,
+      },
       body: JSON.stringify({
         customerName: "Test",
         phone: "9876543210",
@@ -333,10 +339,36 @@ test("Local production server enforces Phase 3 API contracts, CORS, private data
     // 4. Array JSON body on /api/enquiries -> 400
     const arrayEnq = await fetch(base + "/api/enquiries", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": testIp,
+      },
       body: JSON.stringify(["unexpected"]),
     });
     assert.equal(arrayEnq.status, 400);
+
+    // 4b. Exhaust remaining 3 of 5 enquiries rate-limit slots on testIp, then verify 6th -> 429
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(base + "/api/enquiries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": testIp,
+        },
+        body: JSON.stringify(["unexpected"]),
+      });
+      assert.equal(r.status, 400);
+    }
+    const rateLimitedEnq = await fetch(base + "/api/enquiries", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": testIp,
+      },
+      body: JSON.stringify(["unexpected"]),
+    });
+    assert.equal(rateLimitedEnq.status, 429);
+    assert.ok(rateLimitedEnq.headers.get("retry-after"));
 
     // 5. Private attachment & admin routes remain protected (401) with private, no-store
     for (const p of [

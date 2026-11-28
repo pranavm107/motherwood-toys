@@ -16,6 +16,7 @@ export async function GET(request) {
     const sort = searchParams.get("sort") === "oldest" ? "oldest" : "newest";
     const page = Number(searchParams.get("page") || 1);
     const limit = Number(searchParams.get("limit") || 10);
+    const includeSummary = searchParams.get("includeSummary") !== "false";
 
     const data = await listAdminEnquiries({
       search,
@@ -24,6 +25,7 @@ export async function GET(request) {
       sort,
       page,
       limit,
+      includeSummary,
     });
 
     return NextResponse.json({ ok: true, ...data }, { status: 200 });

@@ -165,6 +165,16 @@ export async function createPublicEnquiry({
   }
 }
 
+function extractExactTotal(settledResult) {
+  if (
+    settledResult?.status === "fulfilled" &&
+    typeof settledResult.value?.total === "number"
+  ) {
+    return settledResult.value.total;
+  }
+  return null;
+}
+
 export async function getEnquirySummaryCounts(tablesDB) {
   const [totalRes, newRes, contactedRes, inProgressRes, completedRes] =
     await Promise.allSettled([
@@ -200,13 +210,23 @@ export async function getEnquirySummaryCounts(tablesDB) {
       }),
     ]);
 
+  const total = extractExactTotal(totalRes);
+  const NEW = extractExactTotal(newRes);
+  const CONTACTED = extractExactTotal(contactedRes);
+  const IN_PROGRESS = extractExactTotal(inProgressRes);
+  const COMPLETED = extractExactTotal(completedRes);
+
+  const partial = [total, NEW, CONTACTED, IN_PROGRESS, COMPLETED].some(
+    (v) => v === null
+  );
+
   return {
-    total: totalRes.status === "fulfilled" ? totalRes.value.total : 0,
-    NEW: newRes.status === "fulfilled" ? newRes.value.total : 0,
-    CONTACTED: contactedRes.status === "fulfilled" ? contactedRes.value.total : 0,
-    IN_PROGRESS:
-      inProgressRes.status === "fulfilled" ? inProgressRes.value.total : 0,
-    COMPLETED: completedRes.status === "fulfilled" ? completedRes.value.total : 0,
+    total,
+    NEW,
+    CONTACTED,
+    IN_PROGRESS,
+    COMPLETED,
+    partial,
   };
 }
 
@@ -217,6 +237,7 @@ export async function listAdminEnquiries({
   sort = "newest",
   page = 1,
   limit = 10,
+  includeSummary = true,
   tablesDBOverride = null,
 } = {}) {
   const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
@@ -239,6 +260,7 @@ export async function listAdminEnquiries({
 
   let pagedRows = [];
   let total = 0;
+  let actualPage = safePage;
   let searchTruncated = false;
   const SCAN_BATCH = 100;
   const MAX_SCAN_PAGES = 10;
@@ -260,6 +282,29 @@ export async function listAdminEnquiries({
     });
     pagedRows = res.rows || [];
     total = res.total || 0;
+    const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+
+    if (safePage > totalPages) {
+      actualPage = totalPages;
+      if (total > 0) {
+        const clampedOffset = (actualPage - 1) * safeLimit;
+        const clampedRes = await tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.enquiriesTableId,
+          queries: [
+            ...filterQueries,
+            orderQuery,
+            Query.limit(safeLimit),
+            Query.offset(clampedOffset),
+          ],
+          total: true,
+        });
+        pagedRows = clampedRes.rows || [];
+        total = clampedRes.total ?? total;
+      } else {
+        pagedRows = [];
+      }
+    }
   } else {
     // Bounded cursor-paginated scan (up to 1,000 rows) so searches remain complete beyond 100 rows
     const matched = [];
@@ -311,17 +356,15 @@ export async function listAdminEnquiries({
 
     total = matched.length;
     const totalPages = Math.max(1, Math.ceil(total / safeLimit));
-    const clampedPage = Math.min(safePage, totalPages);
-    const offset = (clampedPage - 1) * safeLimit;
+    actualPage = Math.min(safePage, totalPages);
+    const offset = (actualPage - 1) * safeLimit;
     pagedRows = matched.slice(offset, offset + safeLimit);
   }
 
+  const productIds = pagedRows.map((r) => r.productId);
   const [summary, productMap] = await Promise.all([
-    getEnquirySummaryCounts(tablesDB),
-    resolveProductsMap(
-      tablesDB,
-      pagedRows.map((r) => r.productId)
-    ),
+    includeSummary ? getEnquirySummaryCounts(tablesDB) : Promise.resolve(undefined),
+    resolveProductsMap(tablesDB, productIds),
   ]);
 
   const enquiries = pagedRows.map((row) =>
@@ -331,10 +374,10 @@ export async function listAdminEnquiries({
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
 
   return {
-    summary,
+    ...(summary !== undefined ? { summary } : {}),
     enquiries,
     pagination: {
-      page: Math.min(safePage, totalPages),
+      page: Math.min(actualPage, totalPages),
       limit: safeLimit,
       total,
       totalPages,

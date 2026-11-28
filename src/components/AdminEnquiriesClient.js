@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
   MessageCircle,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { getCustomerFollowUpWhatsAppUrl, trackWhatsAppEnquiry } from "@/lib/whatsapp";
 import EnquiryNotesPanel from "@/components/EnquiryNotesPanel";
+import { createEnquiryFetchController } from "@/lib/enquiryFetchController";
 
 const STATUS_OPTIONS = [
   "NEW",
@@ -81,86 +82,99 @@ export default function AdminEnquiriesClient() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [attachmentFailed, setAttachmentFailed] = useState(false);
 
-  const loadEnquiries = useCallback(
-    async (targetPage = 1) => {
-      try {
-        const params = new URLSearchParams({
-          page: String(targetPage),
-          limit: "10",
-          enquiryType,
-          status: statusFilter,
-          sort,
-        });
-        if (search.trim()) params.set("search", search.trim());
+  const hasMountedRef = useRef(false);
+  const prevSearchRef = useRef(search);
+  const fetchControllerRef = useRef(null);
 
-        const res = await fetch(`/api/admin/enquiries?${params.toString()}`, {
-          credentials: "same-origin",
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          setError(data.error || "Unable to load enquiries.");
-          return;
-        }
-        setError("");
-        setSummary(
-          data.summary || {
-            total: 0,
-            NEW: 0,
-            CONTACTED: 0,
-            IN_PROGRESS: 0,
-            COMPLETED: 0,
-          }
-        );
-        setEnquiries(data.enquiries || []);
-        setPagination(
-          data.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 }
-        );
-      } catch {
-        setError("Network error while loading enquiries.");
-      } finally {
-        setLoading(false);
-      }
+  const getController = useCallback(() => {
+    if (fetchControllerRef.current === null) {
+      fetchControllerRef.current = createEnquiryFetchController({
+        debounceMs: 300,
+        onSuccess: (data) => {
+          setError("");
+          if (data.summary) setSummary(data.summary);
+          setEnquiries(data.enquiries || []);
+          if (data.pagination) setPagination(data.pagination);
+        },
+        onError: (err) => {
+          setError(
+            typeof err === "string"
+              ? err
+              : err?.message || "Unable to load enquiries."
+          );
+        },
+        onFinally: () => {
+          setLoading(false);
+        },
+      });
+    }
+    return fetchControllerRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      fetchControllerRef.current?.cancelPending();
+    };
+  }, []);
+
+  const loadEnquiries = useCallback(
+    (targetPage = 1, { includeSummary = false } = {}) => {
+      return getController().execute({
+        page: targetPage,
+        limit: 10,
+        enquiryType,
+        status: statusFilter,
+        sort,
+        search,
+        includeSummary,
+      });
     },
-    [enquiryType, statusFilter, sort, search]
+    [enquiryType, statusFilter, sort, search, getController]
   );
 
   useEffect(() => {
-    let active = true;
-    const params = new URLSearchParams({
-      page: "1",
-      limit: "10",
+    const controller = getController();
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      prevSearchRef.current = search;
+      controller.execute({
+        page: 1,
+        limit: 10,
+        enquiryType,
+        status: statusFilter,
+        sort,
+        search,
+        includeSummary: true,
+      });
+      return;
+    }
+
+    const searchChanged = search !== prevSearchRef.current;
+    prevSearchRef.current = search;
+
+    if (searchChanged) {
+      controller.scheduleSearch({
+        page: 1,
+        limit: 10,
+        enquiryType,
+        status: statusFilter,
+        sort,
+        search,
+        includeSummary: false,
+      });
+      return;
+    }
+
+    controller.execute({
+      page: 1,
+      limit: 10,
       enquiryType,
       status: statusFilter,
       sort,
+      search,
+      includeSummary: false,
     });
-    if (search.trim()) params.set("search", search.trim());
-
-    fetch(`/api/admin/enquiries?${params.toString()}`, {
-      credentials: "same-origin",
-    })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!active) return;
-        if (!res.ok || !data.ok) {
-          setError(data.error || "Unable to load enquiries.");
-          return;
-        }
-        setError("");
-        if (data.summary) setSummary(data.summary);
-        setEnquiries(data.enquiries || []);
-        if (data.pagination) setPagination(data.pagination);
-      })
-      .catch(() => {
-        if (active) setError("Network error while loading enquiries.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [enquiryType, statusFilter, sort, search]);
+  }, [enquiryType, statusFilter, sort, search, getController]);
 
   const openDetail = async (item) => {
     setAttachmentFailed(false);
@@ -211,7 +225,7 @@ export default function AdminEnquiriesClient() {
       setSuccess(
         `Updated status for ${data.enquiry.customerName} to ${newStatus}.`
       );
-      loadEnquiries(pagination.page);
+      loadEnquiries(pagination.page, { includeSummary: true });
     } catch {
       setError("Network error while updating status.");
     } finally {
@@ -219,12 +233,15 @@ export default function AdminEnquiriesClient() {
     }
   };
 
+  const formatSummaryValue = (val) =>
+    val === null || val === undefined ? "—" : val;
+
   const summaryCards = [
-    { label: "Total Enquiries", value: summary.total },
-    { label: "New", value: summary.NEW },
-    { label: "Contacted", value: summary.CONTACTED },
-    { label: "In Progress", value: summary.IN_PROGRESS },
-    { label: "Completed", value: summary.COMPLETED },
+    { label: "Total Enquiries", value: formatSummaryValue(summary.total) },
+    { label: "New", value: formatSummaryValue(summary.NEW) },
+    { label: "Contacted", value: formatSummaryValue(summary.CONTACTED) },
+    { label: "In Progress", value: formatSummaryValue(summary.IN_PROGRESS) },
+    { label: "Completed", value: formatSummaryValue(summary.COMPLETED) },
   ];
 
   return (
@@ -252,6 +269,11 @@ export default function AdminEnquiriesClient() {
           </div>
         ))}
       </div>
+      {summary.partial && (
+        <p className="text-xs text-[#8C5A32]">
+          Some summary counts are temporarily unavailable.
+        </p>
+      )}
 
       {/* Filters */}
       <div className="grid gap-3 rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:grid-cols-12">
