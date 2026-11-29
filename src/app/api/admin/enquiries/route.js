@@ -8,6 +8,13 @@ export async function GET(request) {
   const requestId = getOrCreateRequestId(request);
   const auth = await requireAdmin(request);
   if (!auth.ok) {
+    logger.warn("admin.enquiries.auth_rejected", {
+      service: "motherwood-api",
+      operation: "GET /api/admin/enquiries",
+      requestId,
+      outcome: "rejected",
+      httpStatus: auth.status,
+    });
     return withRequestIdHeader(
       NextResponse.json({ ok: false, error: auth.error }, { status: auth.status }),
       requestId
