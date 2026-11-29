@@ -5,8 +5,8 @@ name: Appwrite Encrypted Backup
 # are configured and live backup/restore verification succeeds.
 on:
   workflow_dispatch:
-    schedule:
-      - cron: "0 20 * * *" # Daily at 20:00 UTC (01:30 AM IST)
+  schedule:
+    - cron: "0 20 * * *" # Daily at 20:00 UTC (01:30 AM IST)
 
 concurrency:
   group: motherwood-appwrite-backup
@@ -43,3 +43,19 @@ jobs:
           GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
           GOOGLE_DRIVE_BACKUP_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_BACKUP_FOLDER_ID }}
         run: node scripts/backup-appwrite.mjs --upload
+
+      - name: Record backup failure summary
+        if: failure()
+        run: |
+          {
+            echo "## Appwrite Encrypted Backup Failed"
+            echo ""
+            echo "- **Workflow:** ${GITHUB_WORKFLOW}"
+            echo "- **Run Number:** ${GITHUB_RUN_NUMBER}"
+            echo "- **Trigger Event:** ${GITHUB_EVENT_NAME}"
+            echo "- **Commit SHA:** ${GITHUB_SHA}"
+            echo "- **Job Outcome:** ${{ job.status }}"
+            echo "- **Run URL:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo ""
+            echo "Review the workflow step logs for sanitized error details. No secrets or backup contents are included in this summary."
+          } >> "${GITHUB_STEP_SUMMARY}"
