@@ -5,11 +5,17 @@ import {
   addAdminProductImage,
   removeAdminProductImage,
 } from "@/lib/appwrite/products";
+import { logger, sanitizeError } from "@/lib/logger";
+import { getOrCreateRequestId, withRequestIdHeader } from "@/lib/requestId";
 
 export async function POST(request, { params }) {
+  const requestId = getOrCreateRequestId(request);
   const auth = await requireAdmin(request);
   if (!auth.ok) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+    return withRequestIdHeader(
+      NextResponse.json({ ok: false, error: auth.error }, { status: auth.status }),
+      requestId
+    );
   }
 
   try {
@@ -29,13 +35,11 @@ export async function POST(request, { params }) {
     });
 
     revalidateTag("products", "max");
-    return NextResponse.json({ ok: true, image }, { status: 201 });
+    return withRequestIdHeader(
+      NextResponse.json({ ok: true, image }, { status: 201 }),
+      requestId
+    );
   } catch (error) {
-    console.error("Admin product image upload error:", {
-      code: error?.code ?? null,
-      type: error?.type ?? null,
-    });
-
     const isValidation =
       error?.message?.includes("Unsupported") ||
       error?.message?.includes("5 MB") ||
@@ -45,9 +49,19 @@ export async function POST(request, { params }) {
       error?.message?.includes("signature");
 
     const status = error?.code === 404 ? 404 : isValidation ? 400 : 500;
-    return NextResponse.json(
-      { ok: false, error: error?.message || "Unable to upload product image." },
-      { status }
+    logger.error("admin.products.image_upload_failed", {
+      service: "motherwood-api",
+      operation: "POST /api/admin/products/[id]/images",
+      requestId,
+      outcome: "failed",
+      ...sanitizeError(error, { httpStatus: status }),
+    });
+    return withRequestIdHeader(
+      NextResponse.json(
+        { ok: false, error: error?.message || "Unable to upload product image." },
+        { status }
+      ),
+      requestId
     );
   }
 }
