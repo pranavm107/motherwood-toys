@@ -5,11 +5,17 @@ import {
   createAdminInstagramPost,
   listAdminInstagramPosts,
 } from "@/lib/appwrite/instagram";
+import { logger, sanitizeError } from "@/lib/logger";
+import { getOrCreateRequestId, withRequestIdHeader } from "@/lib/requestId";
 
 export async function GET(request) {
+  const requestId = getOrCreateRequestId(request);
   const auth = await requireAdmin(request);
   if (!auth.ok) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+    return withRequestIdHeader(
+      NextResponse.json({ ok: false, error: auth.error }, { status: auth.status }),
+      requestId
+    );
   }
 
   try {
@@ -30,15 +36,24 @@ export async function GET(request) {
       limit,
     });
 
-    return NextResponse.json({ ok: true, ...data }, { status: 200 });
+    return withRequestIdHeader(
+      NextResponse.json({ ok: true, ...data }, { status: 200 }),
+      requestId
+    );
   } catch (error) {
-    console.error("Admin Instagram list error:", {
-      code: error?.code ?? null,
-      type: error?.type ?? null,
+    logger.error("admin.instagram.list_failed", {
+      service: "motherwood-api",
+      operation: "GET /api/admin/instagram",
+      requestId,
+      outcome: "failed",
+      ...sanitizeError(error, { httpStatus: 500 }),
     });
-    return NextResponse.json(
-      { ok: false, error: "Unable to load Instagram posts." },
-      { status: 500 }
+    return withRequestIdHeader(
+      NextResponse.json(
+        { ok: false, error: "Unable to load Instagram posts." },
+        { status: 500 }
+      ),
+      requestId
     );
   }
 }

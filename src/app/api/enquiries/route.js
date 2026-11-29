@@ -3,8 +3,11 @@ import { createPublicEnquiry } from "@/lib/appwrite/enquiries";
 import { getTrustedClientIp } from "@/lib/requestIp";
 import { checkDuplicateSubmission, enforceRateLimit } from "@/lib/rateLimit";
 import { parseJsonBody } from "@/lib/requestValidation";
+import { logger, sanitizeError } from "@/lib/logger";
+import { getOrCreateRequestId, withRequestIdHeader } from "@/lib/requestId";
 
 export async function POST(request) {
+  const requestId = getOrCreateRequestId(request);
   try {
     const clientIp = getTrustedClientIp(request);
     const rate = await enforceRateLimit("enquiries", clientIp);
@@ -124,13 +127,11 @@ export async function POST(request) {
     }
 
     const created = await createPublicEnquiry(payload);
-    return NextResponse.json({ ok: true, enquiry: created }, { status: 201 });
+    return withRequestIdHeader(
+      NextResponse.json({ ok: true, enquiry: created }, { status: 201 }),
+      requestId
+    );
   } catch (error) {
-    console.error("Public enquiry submission failed:", {
-      code: error?.code ?? null,
-      type: error?.type ?? null,
-    });
-
     const isValidation =
       error?.message?.includes("Please enter") ||
       error?.message?.includes("characters or fewer") ||
@@ -140,14 +141,26 @@ export async function POST(request) {
       error?.message?.includes("extension") ||
       error?.message?.includes("signature");
 
-    return NextResponse.json(
-      {
-        ok: false,
-        error: isValidation
-          ? error.message
-          : "Unable to submit your enquiry right now. Please try again or reach us on WhatsApp.",
-      },
-      { status: isValidation ? 400 : 500 }
+    const status = isValidation ? 400 : 500;
+    logger.error("public.enquiries.submit_failed", {
+      service: "motherwood-api",
+      operation: "POST /api/enquiries",
+      requestId,
+      outcome: "failed",
+      ...sanitizeError(error, { httpStatus: status }),
+    });
+
+    return withRequestIdHeader(
+      NextResponse.json(
+        {
+          ok: false,
+          error: isValidation
+            ? error.message
+            : "Unable to submit your enquiry right now. Please try again or reach us on WhatsApp.",
+        },
+        { status }
+      ),
+      requestId
     );
   }
 }
