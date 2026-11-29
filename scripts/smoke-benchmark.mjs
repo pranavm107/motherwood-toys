@@ -28,70 +28,126 @@ export const MAX_ITERATIONS = 10;
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const NUMERIC_CACHE_DIRECTIVES = new Set([
+  "max-age",
+  "s-maxage",
+  "stale-while-revalidate",
+  "stale-if-error",
+  "min-fresh",
+]);
+const VALID_VERCEL_CACHE_REGEX = /^(HIT|MISS|STALE|PRERENDER|BYPASS|REVALIDATED)$/i;
+const VALID_VERCEL_ID_REGEX = /^[a-z0-9]{3,12}::[a-z0-9._-]{4,}$/i;
 
 export const ENDPOINT_SPECS = [
   {
     id: "public_home",
     kind: "public",
+    renderingMode: "public_page",
     path: "/",
     expectedStatus: 200,
-    expectCacheControlIncludes: [],
+    intendedCdnTtlSeconds: null,
+    expectedOriginHeader: null,
+    expectOriginDirectives: null,
+    expectVercelClientDirectives: null,
     expectRequestId: false,
   },
   {
     id: "public_product_detail",
     kind: "public",
+    renderingMode: "public_page",
     path: "/products/koala-swing",
     expectedStatus: 200,
-    expectCacheControlIncludes: [],
+    intendedCdnTtlSeconds: null,
+    expectedOriginHeader: null,
+    expectOriginDirectives: null,
+    expectVercelClientDirectives: null,
     expectRequestId: false,
   },
   {
     id: "public_health_appwrite",
     kind: "public",
+    renderingMode: "dynamic_api",
     path: "/api/health/appwrite",
     expectedStatus: 200,
-    expectCacheControlIncludes: ["s-maxage=15"],
+    intendedCdnTtlSeconds: 15,
+    expectedOriginHeader: "public, max-age=0, s-maxage=15",
+    expectOriginDirectives: { public: true, "max-age": "0", "s-maxage": "15" },
+    expectVercelClientDirectives: { public: true, "max-age": "0" },
     expectRequestId: false,
   },
   {
     id: "public_workshops",
     kind: "public",
+    renderingMode: "dynamic_api",
     path: "/api/workshops",
     expectedStatus: 200,
-    expectCacheControlIncludes: ["s-maxage=30"],
+    intendedCdnTtlSeconds: 30,
+    expectedOriginHeader: "public, max-age=0, s-maxage=30, stale-while-revalidate=30",
+    expectOriginDirectives: {
+      public: true,
+      "max-age": "0",
+      "s-maxage": "30",
+      "stale-while-revalidate": "30",
+    },
+    expectVercelClientDirectives: { public: true, "max-age": "0" },
     expectRequestId: false,
   },
   {
     id: "public_instagram",
     kind: "public",
+    renderingMode: "static_api",
     path: "/api/instagram",
     expectedStatus: 200,
-    expectCacheControlIncludes: ["s-maxage=60"],
+    intendedCdnTtlSeconds: 60,
+    expectedOriginHeader: "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    expectOriginDirectives: {
+      public: true,
+      "max-age": "0",
+      "s-maxage": "60",
+      "stale-while-revalidate": "300",
+    },
+    expectVercelClientDirectives: { public: true, "max-age": "0" },
     expectRequestId: false,
   },
   {
     id: "public_settings",
     kind: "public",
+    renderingMode: "static_api",
     path: "/api/settings",
     expectedStatus: 200,
-    expectCacheControlIncludes: ["s-maxage=60"],
+    intendedCdnTtlSeconds: 60,
+    expectedOriginHeader: "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    expectOriginDirectives: {
+      public: true,
+      "max-age": "0",
+      "s-maxage": "60",
+      "stale-while-revalidate": "300",
+    },
+    expectVercelClientDirectives: { public: true, "max-age": "0" },
     expectRequestId: false,
   },
   {
     id: "admin_overview_unauth",
     kind: "admin",
+    renderingMode: "admin_api",
     path: "/api/admin/overview",
     expectedStatus: 401,
-    expectCacheControlIncludes: ["private", "no-store"],
+    intendedCdnTtlSeconds: 0,
+    expectedOriginHeader: "private, no-store",
+    expectOriginDirectives: { private: true, "no-store": true },
+    expectVercelClientDirectives: { private: true, "no-store": true },
     expectRequestId: true,
   },
   {
     id: "admin_enquiries_unauth",
     kind: "admin",
+    renderingMode: "admin_api",
     path: "/api/admin/enquiries",
     expectedStatus: 401,
-    expectCacheControlIncludes: ["private", "no-store"],
+    intendedCdnTtlSeconds: 0,
+    expectedOriginHeader: "private, no-store",
+    expectOriginDirectives: { private: true, "no-store": true },
+    expectVercelClientDirectives: { private: true, "no-store": true },
     expectRequestId: true,
   },
 ];
@@ -114,6 +170,11 @@ Options:
 
 export function isLocalHostname(hostname) {
   return LOCAL_HOSTNAMES.has(String(hostname || "").toLowerCase());
+}
+
+export function isVercelHostname(hostname) {
+  const lower = String(hostname || "").toLowerCase();
+  return lower === "vercel.app" || lower.endsWith(".vercel.app");
 }
 
 export function parseAndValidateArgs(argv) {
@@ -189,6 +250,7 @@ export function parseAndValidateArgs(argv) {
 
   opts.baseUrl = parsedUrl.origin;
   opts.isLocalTarget = isLocalHostname(parsedUrl.hostname);
+  opts.isVercelHost = isVercelHostname(parsedUrl.hostname);
   return opts;
 }
 
@@ -227,26 +289,160 @@ export async function performGetRequest(
   const buf = await res.arrayBuffer();
   const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
 
+  const rawVercelCache = res.headers.get("x-vercel-cache");
+  const trimmedVercelCache =
+    typeof rawVercelCache === "string" && rawVercelCache.trim()
+      ? rawVercelCache.trim()
+      : null;
+  const rawVercelId = res.headers.get("x-vercel-id");
+  const trimmedVercelId =
+    typeof rawVercelId === "string" && rawVercelId.trim()
+      ? rawVercelId.trim()
+      : null;
+
   return {
     status: res.status,
     durationMs,
     payloadBytes: buf.byteLength,
     cacheControl: res.headers.get("cache-control") || null,
     age: res.headers.get("age") || null,
-    vercelCache: res.headers.get("x-vercel-cache") || null,
+    vercelCache: trimmedVercelCache,
+    hasValidVercelCache: Boolean(
+      trimmedVercelCache && VALID_VERCEL_CACHE_REGEX.test(trimmedVercelCache)
+    ),
+    hasValidVercelId: Boolean(
+      trimmedVercelId && VALID_VERCEL_ID_REGEX.test(trimmedVercelId)
+    ),
     requestId: res.headers.get("x-request-id") || null,
   };
 }
 
-function validateCacheControl(actual, expectedTokens) {
-  if (!expectedTokens || expectedTokens.length === 0) {
+export function parseCacheControl(headerValue) {
+  if (typeof headerValue !== "string" || !headerValue.trim()) {
+    return { valid: false, reason: "missing" };
+  }
+
+  const directives = new Map();
+  const parts = headerValue.split(",");
+
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) {
+      return { valid: false, reason: "malformed_empty_directive" };
+    }
+
+    const eqIdx = trimmed.indexOf("=");
+    let name;
+    let value;
+
+    if (eqIdx === -1) {
+      name = trimmed.toLowerCase();
+      if (!/^[a-z0-9-]+$/.test(name)) {
+        return { valid: false, reason: "malformed_directive_name" };
+      }
+      if (NUMERIC_CACHE_DIRECTIVES.has(name)) {
+        return { valid: false, reason: "missing_numeric_value" };
+      }
+      value = true;
+    } else {
+      name = trimmed.slice(0, eqIdx).trim().toLowerCase();
+      if (!/^[a-z0-9-]+$/.test(name)) {
+        return { valid: false, reason: "malformed_directive_name" };
+      }
+      let rawVal = trimmed.slice(eqIdx + 1).trim();
+      if (rawVal.includes('"')) {
+        if (!rawVal.startsWith('"') || !rawVal.endsWith('"') || rawVal.length < 2) {
+          return { valid: false, reason: "malformed_quotes" };
+        }
+        const inner = rawVal.slice(1, -1);
+        if (inner.includes('"')) {
+          return { valid: false, reason: "malformed_quotes" };
+        }
+        rawVal = inner;
+      }
+      if (!rawVal) {
+        return { valid: false, reason: "empty_directive_value" };
+      }
+      if (NUMERIC_CACHE_DIRECTIVES.has(name) && !/^\d+$/.test(rawVal)) {
+        return { valid: false, reason: "non_numeric_value" };
+      }
+      value = rawVal;
+    }
+
+    if (directives.has(name) && directives.get(name) !== value) {
+      return { valid: false, reason: "conflicting_duplicate" };
+    }
+    directives.set(name, value);
+  }
+
+  if (directives.has("public") && directives.has("private")) {
+    return { valid: false, reason: "conflicting_visibility" };
+  }
+
+  return { valid: true, directives };
+}
+
+function matchesDirectives(directives, expectedDirectives) {
+  if (!expectedDirectives) return true;
+  const expectedEntries = Object.entries(expectedDirectives);
+  for (const key of directives.keys()) {
+    if (!Object.hasOwn(expectedDirectives, key)) {
+      return false;
+    }
+  }
+  return expectedEntries.every(
+    ([name, expectedValue]) => directives.get(name) === expectedValue
+  );
+}
+
+export function validateCacheControl(
+  spec,
+  actual,
+  { isVercelTarget = false } = {}
+) {
+  if (!spec.expectOriginDirectives) {
     return "NOT APPLICABLE";
   }
-  if (!actual) return "FAIL";
-  const lower = actual.toLowerCase();
-  return expectedTokens.every((token) => lower.includes(token.toLowerCase()))
-    ? "PASS"
-    : "FAIL";
+
+  const parsed = parseCacheControl(actual);
+  if (!parsed.valid) {
+    return "FAIL";
+  }
+
+  const { directives } = parsed;
+
+  if (spec.kind === "admin") {
+    if (directives.has("public")) {
+      return "FAIL";
+    }
+    return matchesDirectives(directives, spec.expectOriginDirectives)
+      ? "PASS"
+      : "FAIL";
+  }
+
+  if (
+    directives.has("private") ||
+    directives.has("no-store") ||
+    directives.has("no-cache")
+  ) {
+    return "FAIL";
+  }
+
+  if (matchesDirectives(directives, spec.expectOriginDirectives)) {
+    return "PASS";
+  }
+
+  // On verified Vercel targets, s-maxage and stale-while-revalidate are consumed
+  // by the CDN, leaving a client-facing header such as "public, max-age=0".
+  if (
+    isVercelTarget &&
+    spec.expectVercelClientDirectives &&
+    matchesDirectives(directives, spec.expectVercelClientDirectives)
+  ) {
+    return "PASS";
+  }
+
+  return "FAIL";
 }
 
 function validateRequestId(requestId, required) {
@@ -270,13 +466,24 @@ export async function runSmokeBenchmark(
       kind: spec.kind,
       path: spec.path,
       expectedStatus: spec.expectedStatus,
+      applicationCachePolicy: {
+        renderingMode: spec.renderingMode,
+        intendedCdnTtlSeconds: spec.intendedCdnTtlSeconds,
+        expectedOriginHeader: spec.expectedOriginHeader,
+      },
       initialObservation: null,
       warmRuns: [],
       latencyStats: null,
       cacheHeaders: {
         cacheControl: null,
         age: null,
-        xVercelCache: null,
+      },
+      cdnObservation: {
+        headerPresent: false,
+        observedValues: [],
+        initialValue: null,
+        warmValues: [],
+        note: "Not yet evaluated.",
       },
       checks: {
         statusCheck: "FAIL",
@@ -306,11 +513,15 @@ export async function runSmokeBenchmark(
 
       // 2. Sequential warm requests
       const warmDurations = [];
+      let sawValidVercelCache = initial.hasValidVercelCache;
+      let sawValidVercelId = initial.hasValidVercelId;
       for (let i = 0; i < options.iterations; i++) {
         const sample = await performGetRequest(targetUrl, {
           fetchImpl,
           timeoutMs: options.timeoutMs,
         });
+        if (sample.hasValidVercelCache) sawValidVercelCache = true;
+        if (sample.hasValidVercelId) sawValidVercelId = true;
         warmDurations.push(sample.durationMs);
         entry.warmRuns.push({
           iteration: i + 1,
@@ -329,7 +540,26 @@ export async function runSmokeBenchmark(
       entry.cacheHeaders = {
         cacheControl: lastRun.cacheControl,
         age: lastRun.age,
-        xVercelCache: lastRun.xVercelCache,
+      };
+
+      const warmVercelValues = entry.warmRuns.map((r) => r.xVercelCache);
+      const allVercelValues = [initial.vercelCache, ...warmVercelValues].filter(Boolean);
+      const uniqueVercelValues = [...new Set(allVercelValues)];
+      const hasVercelCacheHeader = uniqueVercelValues.length > 0;
+      // On custom domains, valid Vercel response headers act as practical indicators
+      // (not cryptographic proof) that traffic is fronted by Vercel Edge.
+      const isVercelTarget = Boolean(
+        options.isVercelHost || sawValidVercelCache || sawValidVercelId
+      );
+
+      entry.cdnObservation = {
+        headerPresent: hasVercelCacheHeader,
+        observedValues: uniqueVercelValues,
+        initialValue: initial.vercelCache,
+        warmValues: warmVercelValues,
+        note: hasVercelCacheHeader
+          ? "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+          : "No x-vercel-cache header observed (expected on local Next.js server; CDN caching cannot be verified locally).",
       };
 
       const allStatusesMatch =
@@ -339,8 +569,9 @@ export async function runSmokeBenchmark(
       entry.checks.statusCheck = allStatusesMatch ? "PASS" : "FAIL";
       entry.checks.consistencyCheck = allStatusesMatch ? "PASS" : "FAIL";
       entry.checks.cacheControlCheck = validateCacheControl(
+        spec,
         lastRun.cacheControl,
-        spec.expectCacheControlIncludes
+        { isVercelTarget }
       );
       entry.checks.requestIdCheck = validateRequestId(
         initial.requestId,
@@ -396,8 +627,11 @@ function printReadableSummary(report, reportPath) {
       ? `avg=${ep.latencyStats.avgMs}ms min=${ep.latencyStats.minMs}ms p50=${ep.latencyStats.p50Ms}ms p95=${ep.latencyStats.p95Ms ?? "n/a"}ms max=${ep.latencyStats.maxMs}ms`
       : "no-latency-stats";
     const bytes = ep.initialObservation ? `${ep.initialObservation.payloadBytes}B` : "0B";
+    const cdn = ep.cdnObservation?.observedValues?.length
+      ? ep.cdnObservation.observedValues.join(",")
+      : "none";
     console.log(
-      `[${ep.outcome}] ${ep.path} (expected ${ep.expectedStatus}) | ${stats} | size=${bytes} | status=${ep.checks.statusCheck} cache=${ep.checks.cacheControlCheck} reqId=${ep.checks.requestIdCheck}`
+      `[${ep.outcome}] ${ep.path} (expected ${ep.expectedStatus}) | ${stats} | size=${bytes} | status=${ep.checks.statusCheck} cache=${ep.checks.cacheControlCheck} cdn=${cdn} reqId=${ep.checks.requestIdCheck}`
     );
   }
 
