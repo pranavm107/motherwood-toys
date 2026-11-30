@@ -1,3 +1,5 @@
+import { adminFetchJson } from "./adminFetch.js";
+
 export const WORKSHOP_CATEGORIES = [
   "Carpentry Workshop",
   "Woodworking Workshop",
@@ -160,49 +162,8 @@ export function toDateTimeLocalValue(iso) {
 
 export async function adminApiRequest(
   url,
-  { method = "GET", body = undefined, fetchImpl = fetch } = {}
+  { method = "GET", body = undefined, signal = undefined, timeoutMs = 10000, fetchImpl = fetch } = {}
 ) {
-  try {
-    const init = {
-      method,
-      credentials: "same-origin",
-      headers: {},
-    };
-    if (body !== undefined) {
-      init.headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(body);
-    }
-    const res = await fetchImpl(url, init);
-    const data = await res.json().catch(() => ({}));
-
-    if (res.status === 401 || res.status === 403) {
-      return {
-        ok: false,
-        status: res.status,
-        unauthorized: true,
-        error: data.error || "Administrator session expired. Please sign in again.",
-        data,
-      };
-    }
-
-    if (!res.ok || !data.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        conflict: res.status === 409,
-        error: data.error || "Request failed. Please try again.",
-        data,
-      };
-    }
-
-    return { ok: true, status: res.status, data };
-  } catch {
-    return {
-      ok: false,
-      status: 0,
-      networkError: true,
-      error: "Network error. Please check your connection and try again.",
-    };
-  }
+  return adminFetchJson(url, { method, body, signal, timeoutMs, fetchImpl });
 }
 

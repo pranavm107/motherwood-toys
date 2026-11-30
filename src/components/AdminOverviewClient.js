@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Package,
   Image as ImageIcon,
@@ -12,37 +13,60 @@ import {
   AlertCircle,
   Loader2,
   Plus,
+  RefreshCw,
 } from "lucide-react";
 import { PRODUCTS as OFFICIAL_PRODUCTS } from "@/data/products";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 export default function AdminOverviewClient() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [overview, setOverview] = useState(null);
+  const controllerRef = useRef(null);
+  const seqRef = useRef(0);
+
+  const loadOverview = useCallback(() => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const seq = ++seqRef.current;
+
+    adminFetchJson("/api/admin/overview", {
+      signal: controller.signal,
+      timeoutMs: 10000,
+    }).then((res) => {
+      if (res.aborted || seq !== seqRef.current) return;
+
+      if (res.unauthorized) {
+        router.replace("/admin/login");
+        return;
+      }
+
+      if (!res.ok) {
+        setError(res.error || "Unable to load Appwrite overview.");
+        setLoading(false);
+        return;
+      }
+
+      setError("");
+      setOverview(res.data);
+      setLoading(false);
+    });
+  }, [router]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError("");
+    loadOverview();
+  };
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/admin/overview", { credentials: "same-origin" })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!active) return;
-        if (!res.ok || !data.ok) {
-          setError(data.error || "Unable to load Appwrite overview.");
-          return;
-        }
-        setOverview(data);
-      })
-      .catch(() => {
-        if (active) setError("Network error while loading overview.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
+    loadOverview();
     return () => {
-      active = false;
+      controllerRef.current?.abort();
     };
-  }, []);
+  }, [loadOverview]);
 
   if (loading) {
     return (
@@ -57,53 +81,78 @@ export default function AdminOverviewClient() {
     return (
       <div
         role="alert"
-        className="flex items-start gap-2.5 rounded-2xl border border-[#B86D4D]/30 bg-white p-5 text-sm text-[#B86D4D]"
+        className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#B86D4D]/30 bg-white p-5 text-sm text-[#B86D4D] sm:flex-row sm:items-center"
       >
-        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>{error}</span>
+        <div className="flex items-start gap-2.5">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleRetry}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#405B45] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#324937]"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Retry
+        </button>
       </div>
     );
   }
 
   const stats = overview?.stats || {};
   const recentProducts = overview?.recentProducts || [];
+  const isDegraded = Boolean(overview?.degraded);
 
   const cards = [
     {
       label: "Products in Appwrite",
-      value: stats.totalProducts ?? 0,
+      value: stats.totalProducts ?? "—",
       sub:
-        stats.publishedProducts !== null
-          ? `${stats.publishedProducts} published · ${stats.draftProducts} drafts`
-          : "Live count from products table",
+        stats.totalProducts === null || stats.totalProducts === undefined
+          ? "Temporarily unavailable"
+          : stats.publishedProducts !== null && stats.publishedProducts !== undefined
+            ? `${stats.publishedProducts} published · ${stats.draftProducts} drafts`
+            : "Live count from products table",
       icon: Package,
       href: "/admin/products",
     },
     {
       label: "Product Images",
-      value: stats.productImages ?? 0,
-      sub: "Rows in product_images table",
+      value: stats.productImages ?? "—",
+      sub:
+        stats.productImages === null || stats.productImages === undefined
+          ? "Temporarily unavailable"
+          : "Rows in product_images table",
       icon: ImageIcon,
       href: "/admin/products",
     },
     {
       label: "Media Bucket Files",
-      value: stats.mediaFiles ?? 0,
-      sub: "Stored in motherwood_media",
+      value: stats.mediaFiles ?? "—",
+      sub:
+        stats.mediaFiles === null || stats.mediaFiles === undefined
+          ? "Temporarily unavailable"
+          : "Stored in motherwood_media",
       icon: HardDrive,
       href: "/admin/products",
     },
     {
       label: "Enquiries",
-      value: stats.enquiries ?? 0,
-      sub: "Rows in enquiries table",
+      value: stats.enquiries ?? "—",
+      sub:
+        stats.enquiries === null || stats.enquiries === undefined
+          ? "Temporarily unavailable"
+          : "Rows in enquiries table",
       icon: MessageSquare,
       href: null,
     },
     {
       label: "Workshops",
-      value: stats.workshops ?? 0,
-      sub: "Rows in workshops table",
+      value: stats.workshops ?? "—",
+      sub:
+        stats.workshops === null || stats.workshops === undefined
+          ? "Temporarily unavailable"
+          : "Rows in workshops table",
       icon: Calendar,
       href: null,
     },
@@ -111,6 +160,28 @@ export default function AdminOverviewClient() {
 
   return (
     <div className="space-y-8">
+      {isDegraded && (
+        <div
+          role="status"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#C69A6B]/40 bg-[#FDF7EE] px-4 py-3 text-xs text-[#6B4E2E] sm:flex-row sm:items-center"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#B86D4D]" />
+            <span>
+              Some overview metrics could not be loaded right now. Showing
+              available data.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DFD4C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#35251D] hover:bg-[#F8F5EF]"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Retry
+          </button>
+        </div>
+      )}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#405B45]">

@@ -153,12 +153,29 @@ export async function getWorkshopSeatStats(tablesDB, workshopIds) {
           queries.push(Query.cursorAfter(cursor));
         }
 
-        const res = await tablesDB.listRows({
-          databaseId: appwriteConfig.databaseId,
-          tableId: appwriteConfig.workshopRegistrationsTableId,
-          queries,
-          total: false,
-        });
+        const res = await withReadTimeout(
+          () =>
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.workshopRegistrationsTableId,
+              queries: [
+                ...queries,
+                Query.select([
+                  "$id",
+                  "workshopId",
+                  "status",
+                  "seatsConsumed",
+                  "numberOfParticipants",
+                  "totalParticipants",
+                ]),
+              ],
+              total: false,
+            }),
+          {
+            timeoutMs: 5000,
+            operation: "getWorkshopSeatStats",
+          }
+        );
 
         const rows = res.rows || [];
         for (const reg of rows) {
@@ -204,12 +221,12 @@ export async function getWorkshopSeatStats(tablesDB, workshopIds) {
 
 async function listAllWorkshopRowsCursor(
   tablesDB,
-  { tableId, baseQueries = [], operation = "workshops.listRows" }
+  { tableId, baseQueries = [], operation = "workshops.listRows", maxPages = 20 }
 ) {
   const rows = [];
   let cursor = null;
 
-  while (true) {
+  for (let page = 0; page < maxPages; page++) {
     const queries = [...baseQueries, Query.limit(100)];
     if (cursor) {
       queries.push(Query.cursorAfter(cursor));
@@ -251,31 +268,43 @@ export async function listAdminWorkshops({
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 50);
   const safePage = clampPage(page, 1);
 
-  const [allRows, regTotalRes, allBatches] = await Promise.all([
-    listAllWorkshopRowsCursor(tablesDB, {
-      tableId: appwriteConfig.workshopsTableId,
-      baseQueries: [Query.orderDesc("eventDate"), Query.orderDesc("$id")],
-      operation: "listAdminWorkshops.listRows",
-    }),
-    withReadTimeout(
-      () =>
-        tablesDB.listRows({
-          databaseId: appwriteConfig.databaseId,
-          tableId: appwriteConfig.workshopRegistrationsTableId,
-          queries: [Query.limit(1)],
-          total: true,
-        }),
-      {
-        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
-        operation: "listAdminWorkshops.regTotal",
-      }
-    ),
-    listAllWorkshopRowsCursor(tablesDB, {
-      tableId: appwriteConfig.workshopBatchesTableId,
-      baseQueries: [Query.orderAsc("sortOrder")],
-      operation: "listAdminWorkshops.listBatches",
-    }).catch(() => []),
-  ]);
+  const [workshopsOutcome, regTotalOutcome, batchesOutcome] =
+    await Promise.allSettled([
+      listAllWorkshopRowsCursor(tablesDB, {
+        tableId: appwriteConfig.workshopsTableId,
+        baseQueries: [Query.orderDesc("eventDate"), Query.orderDesc("$id")],
+        operation: "listAdminWorkshops.listRows",
+      }),
+      withReadTimeout(
+        () =>
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.workshopRegistrationsTableId,
+            queries: [Query.limit(1), Query.select(["$id"])],
+            total: true,
+          }),
+        {
+          timeoutMs: 5000,
+          operation: "listAdminWorkshops.regTotal",
+        }
+      ),
+      listAllWorkshopRowsCursor(tablesDB, {
+        tableId: appwriteConfig.workshopBatchesTableId,
+        baseQueries: [Query.orderAsc("sortOrder")],
+        operation: "listAdminWorkshops.listBatches",
+      }),
+    ]);
+
+  if (workshopsOutcome.status === "rejected") {
+    throw workshopsOutcome.reason;
+  }
+
+  const allRows = workshopsOutcome.value;
+  const regTotalDegraded = regTotalOutcome.status === "rejected";
+  const regTotalRes =
+    regTotalOutcome.status === "fulfilled" ? regTotalOutcome.value : null;
+  const allBatches =
+    batchesOutcome.status === "fulfilled" ? batchesOutcome.value : [];
 
   const batchesByWorkshop = new Map();
   for (const b of allBatches) {
@@ -308,7 +337,7 @@ export async function listAdminWorkshops({
         batchesByWorkshop.get(r.$id) || []
       ) === "Fully Booked"
   ).length;
-  const totalRegistrations = regTotalRes.total || 0;
+  const totalRegistrations = regTotalDegraded ? null : regTotalRes?.total || 0;
 
   let filtered = allRows;
   if (status === "published") {

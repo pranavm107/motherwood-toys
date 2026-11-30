@@ -19,6 +19,7 @@ import {
 import InstagramIcon from "@/components/InstagramIcon";
 import { SITE_CONFIG } from "@/config/site";
 import { performAdminSignOut } from "@/lib/adminLogoutClient";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 const NAV_ITEMS = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard, active: true },
@@ -44,29 +45,23 @@ export default function AdminShell({ children, initialUser = null }) {
       return;
     }
 
-    let active = true;
+    const controller = new AbortController();
 
-    fetch("/api/admin/auth/session", { credentials: "same-origin" })
-      .then(async (res) => {
-        if (!active) return;
-        if (!res.ok) {
-          router.replace("/admin/login");
-          return;
-        }
-        const data = await res.json();
-        if (!data.ok || !data.isAdmin) {
-          router.replace("/admin/login");
-          return;
-        }
-        setAdminUser(data.user);
-        setChecking(false);
-      })
-      .catch(() => {
-        if (active) router.replace("/admin/login");
-      });
+    adminFetchJson("/api/admin/auth/session", {
+      signal: controller.signal,
+      timeoutMs: 10000,
+    }).then((res) => {
+      if (res.aborted) return;
+      if (!res.ok || !res.data?.isAdmin) {
+        router.replace("/admin/login");
+        return;
+      }
+      setAdminUser(res.data.user);
+      setChecking(false);
+    });
 
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [isLoginPage, initialUser, router]);
 

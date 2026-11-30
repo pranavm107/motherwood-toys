@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Plus,
@@ -16,8 +17,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 import { PRODUCTS as OFFICIAL_PRODUCTS } from "@/data/products";
+import { adminFetchJson } from "@/lib/adminFetch";
 
 const CATEGORIES = [
   "All",
@@ -44,6 +47,7 @@ const EMPTY_FORM = {
 };
 
 export default function AdminProductsClient() {
+  const router = useRouter();
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -57,6 +61,11 @@ export default function AdminProductsClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const controllerRef = useRef(null);
+  const seqRef = useRef(0);
+  const debounceRef = useRef(null);
+  const hasMountedRef = useRef(false);
+  const prevSearchRef = useRef(search);
 
   // Create / Edit Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -72,74 +81,79 @@ export default function AdminProductsClient() {
 
   const fetchProducts = useCallback(
     async (targetPage = 1) => {
-      try {
-        const params = new URLSearchParams({
-          page: String(targetPage),
-          limit: "8",
-          category,
-          status: statusFilter,
-        });
-        if (search.trim()) params.set("search", search.trim());
+      controllerRef.current?.abort();
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      const seq = ++seqRef.current;
 
-        const res = await fetch(`/api/admin/products?${params.toString()}`, {
-          credentials: "same-origin",
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          setError(data.error || "Unable to load products.");
-          return;
+      setLoading(true);
+
+      const params = new URLSearchParams({
+        page: String(targetPage),
+        limit: "8",
+        category,
+        status: statusFilter,
+      });
+      if (search.trim()) params.set("search", search.trim());
+
+      const res = await adminFetchJson(
+        `/api/admin/products?${params.toString()}`,
+        {
+          signal: controller.signal,
+          timeoutMs: 10000,
         }
-        setError("");
-        setProducts(data.products || []);
-        setPagination(
-          data.pagination || { page: 1, limit: 8, total: 0, totalPages: 1 }
-        );
-      } catch {
-        setError("Network error while loading products.");
-      } finally {
-        setLoading(false);
+      );
+
+      if (res.aborted || seq !== seqRef.current) return;
+
+      if (res.unauthorized) {
+        router.replace("/admin/login");
+        return;
       }
+
+      if (!res.ok) {
+        setError(res.error || "Unable to load products.");
+        setLoading(false);
+        return;
+      }
+
+      setError("");
+      setProducts(res.data.products || []);
+      setPagination(
+        res.data.pagination || { page: 1, limit: 8, total: 0, totalPages: 1 }
+      );
+      setLoading(false);
     },
-    [category, statusFilter, search]
+    [category, statusFilter, search, router]
   );
 
   useEffect(() => {
-    let active = true;
-    const params = new URLSearchParams({
-      page: "1",
-      limit: "8",
-      category,
-      status: statusFilter,
-    });
-    if (search.trim()) params.set("search", search.trim());
+    if (debounceRef.current !== null) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
 
-    fetch(`/api/admin/products?${params.toString()}`, {
-      credentials: "same-origin",
-    })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!active) return;
-        if (!res.ok || !data.ok) {
-          setError(data.error || "Unable to load products.");
-          return;
-        }
-        setError("");
-        setProducts(data.products || []);
-        setPagination(
-          data.pagination || { page: 1, limit: 8, total: 0, totalPages: 1 }
-        );
-      })
-      .catch(() => {
-        if (active) setError("Network error while loading products.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const searchChanged = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+
+    if (!hasMountedRef.current || !searchChanged) {
+      hasMountedRef.current = true;
+      fetchProducts(1);
+    } else {
+      debounceRef.current = setTimeout(() => {
+        debounceRef.current = null;
+        fetchProducts(1);
+      }, 250);
+    }
 
     return () => {
-      active = false;
+      if (debounceRef.current !== null) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+      controllerRef.current?.abort();
     };
-  }, [category, statusFilter, search]);
+  }, [fetchProducts, search]);
 
   const openCreateModal = () => {
     setEditingProduct(null);
@@ -426,13 +440,23 @@ export default function AdminProductsClient() {
       </div>
 
       {/* Feedback Alerts */}
-      {error && (
+      {error && products.length > 0 && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-2xl border border-[#B86D4D]/30 bg-white p-4 text-sm text-[#B86D4D]"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#B86D4D]/30 bg-white p-4 text-sm text-[#B86D4D] sm:flex-row sm:items-center"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => fetchProducts(pagination.page)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#405B45] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#324937]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
         </div>
       )}
 
@@ -446,11 +470,30 @@ export default function AdminProductsClient() {
         </div>
       )}
 
-      {/* List / Loading / Empty */}
+      {/* List / Loading / Error / Empty */}
       {loading ? (
         <div className="flex items-center gap-2 py-12 text-sm text-[#5C4E43]">
           <Loader2 className="h-4 w-4 animate-spin text-[#405B45]" />
           Loading products from Appwrite...
+        </div>
+      ) : error && products.length === 0 ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center justify-center rounded-2xl border border-[#B86D4D]/30 bg-white p-10 text-center"
+        >
+          <AlertCircle className="h-9 w-9 text-[#B86D4D]" />
+          <p className="mt-3 font-serif text-xl text-[#35251D]">
+            Unable to load products
+          </p>
+          <p className="mt-1 max-w-md text-sm text-[#6B5A4E]">{error}</p>
+          <button
+            type="button"
+            onClick={() => fetchProducts(1)}
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#405B45] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#324937]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
         </div>
       ) : products.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#DFD4C4] bg-white p-10 text-center">

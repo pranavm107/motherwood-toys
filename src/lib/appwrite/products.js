@@ -182,12 +182,29 @@ export async function listImagesForProducts(tablesDB, productIds) {
           queries.push(Query.cursorAfter(cursor));
         }
 
-        const res = await tablesDB.listRows({
-          databaseId: appwriteConfig.databaseId,
-          tableId: appwriteConfig.productImagesTableId,
-          queries,
-          total: false,
-        });
+        const res = await withReadTimeout(
+          () =>
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.productImagesTableId,
+              queries: [
+                ...queries,
+                Query.select([
+                  "$id",
+                  "productId",
+                  "fileId",
+                  "imageType",
+                  "altText",
+                  "displayOrder",
+                ]),
+              ],
+              total: false,
+            }),
+          {
+            timeoutMs: 5000,
+            operation: "listImagesForProducts",
+          }
+        );
 
         const rows = res.rows || [];
         for (const row of rows) {
@@ -208,56 +225,119 @@ export async function listImagesForProducts(tablesDB, productIds) {
   }
 }
 
-export async function getDashboardOverview() {
-  const { tablesDB, storage } = getAppwriteServer();
+export async function getDashboardOverview({
+  tablesDBOverride = null,
+  storageOverride = null,
+} = {}) {
+  const server =
+    tablesDBOverride && storageOverride ? null : getAppwriteServer();
+  const tablesDB = tablesDBOverride || server.tablesDB;
+  const storage = storageOverride || server.storage;
+  const SECTION_TIMEOUT_MS = 4500;
 
   const [productsRes, publishedRes, imagesRes, enquiriesRes, workshopsRes, bucketRes] =
-    await withReadTimeout(
-      () =>
-        Promise.allSettled([
+    await Promise.allSettled([
+      withReadTimeout(
+        () =>
           tablesDB.listRows({
             databaseId: appwriteConfig.databaseId,
             tableId: appwriteConfig.productsTableId,
-            queries: [Query.limit(5), Query.orderDesc("$createdAt")],
+            queries: [
+              Query.limit(5),
+              Query.orderDesc("$createdAt"),
+              Query.select([
+                "$id",
+                "$createdAt",
+                "$updatedAt",
+                "Name",
+                "productcode",
+                "slug",
+                "category",
+                "price",
+                "published",
+              ]),
+            ],
             total: true,
           }),
+        { timeoutMs: SECTION_TIMEOUT_MS, operation: "getDashboardOverview.products" }
+      ),
+      withReadTimeout(
+        () =>
           tablesDB.listRows({
             databaseId: appwriteConfig.databaseId,
             tableId: appwriteConfig.productsTableId,
-            queries: [Query.equal("published", true), Query.limit(1)],
+            queries: [
+              Query.equal("published", true),
+              Query.limit(1),
+              Query.select(["$id"]),
+            ],
             total: true,
           }),
+        { timeoutMs: SECTION_TIMEOUT_MS, operation: "getDashboardOverview.publishedProducts" }
+      ),
+      withReadTimeout(
+        () =>
           tablesDB.listRows({
             databaseId: appwriteConfig.databaseId,
             tableId: appwriteConfig.productImagesTableId,
-            queries: [Query.limit(1)],
+            queries: [Query.limit(1), Query.select(["$id"])],
             total: true,
           }),
+        { timeoutMs: SECTION_TIMEOUT_MS, operation: "getDashboardOverview.productImages" }
+      ),
+      withReadTimeout(
+        () =>
           tablesDB.listRows({
             databaseId: appwriteConfig.databaseId,
             tableId: appwriteConfig.enquiriesTableId,
-            queries: [Query.limit(1)],
+            queries: [Query.limit(1), Query.select(["$id"])],
             total: true,
           }),
+        { timeoutMs: SECTION_TIMEOUT_MS, operation: "getDashboardOverview.enquiries" }
+      ),
+      withReadTimeout(
+        () =>
           tablesDB.listRows({
             databaseId: appwriteConfig.databaseId,
             tableId: appwriteConfig.workshopsTableId,
-            queries: [Query.limit(1)],
+            queries: [Query.limit(1), Query.select(["$id"])],
             total: true,
           }),
+        { timeoutMs: SECTION_TIMEOUT_MS, operation: "getDashboardOverview.workshops" }
+      ),
+      withReadTimeout(
+        () =>
           storage.listFiles({
             bucketId: appwriteConfig.imagesBucketId,
             queries: [Query.limit(1)],
           }),
-        ]),
-      {
-        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
-        operation: "getDashboardOverview",
-      }
-    );
+        { timeoutMs: SECTION_TIMEOUT_MS, operation: "getDashboardOverview.mediaFiles" }
+      ),
+    ]);
+
+  const allFailed = [
+    productsRes,
+    publishedRes,
+    imagesRes,
+    enquiriesRes,
+    workshopsRes,
+    bucketRes,
+  ].every((r) => r.status === "rejected");
+
+  if (allFailed) {
+    throw productsRes.reason || new Error("All Appwrite overview queries failed.");
+  }
+
+  const failedSections = [];
+  if (productsRes.status === "rejected") failedSections.push("products");
+  if (publishedRes.status === "rejected") failedSections.push("publishedProducts");
+  if (imagesRes.status === "rejected") failedSections.push("productImages");
+  if (enquiriesRes.status === "rejected") failedSections.push("enquiries");
+  if (workshopsRes.status === "rejected") failedSections.push("workshops");
+  if (bucketRes.status === "rejected") failedSections.push("mediaFiles");
 
   const totalProducts =
-    productsRes.status === "fulfilled" ? productsRes.value.total : 0;
+    productsRes.status === "fulfilled" ? productsRes.value.total : null;
   const publishedProducts =
     publishedRes.status === "fulfilled" ? publishedRes.value.total : null;
 
@@ -265,21 +345,23 @@ export async function getDashboardOverview() {
     productsRes.status === "fulfilled" ? productsRes.value.rows || [] : [];
 
   return {
+    degraded: failedSections.length > 0,
+    failedSections,
     stats: {
       totalProducts,
       publishedProducts,
       draftProducts:
-        publishedProducts !== null
+        totalProducts !== null && publishedProducts !== null
           ? Math.max(0, totalProducts - publishedProducts)
           : null,
       productImages:
-        imagesRes.status === "fulfilled" ? imagesRes.value.total : 0,
+        imagesRes.status === "fulfilled" ? imagesRes.value.total : null,
       enquiries:
-        enquiriesRes.status === "fulfilled" ? enquiriesRes.value.total : 0,
+        enquiriesRes.status === "fulfilled" ? enquiriesRes.value.total : null,
       workshops:
-        workshopsRes.status === "fulfilled" ? workshopsRes.value.total : 0,
+        workshopsRes.status === "fulfilled" ? workshopsRes.value.total : null,
       mediaFiles:
-        bucketRes.status === "fulfilled" ? bucketRes.value.total : 0,
+        bucketRes.status === "fulfilled" ? bucketRes.value.total : null,
     },
     recentProducts: recentRows.map((r) => mapAppwriteProductToDto(r)),
   };

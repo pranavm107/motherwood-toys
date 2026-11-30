@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -54,15 +54,7 @@ function getLifecycleBadgeClass(lifecycle) {
 
 export default function AdminWorkshopsClient() {
   const router = useRouter();
-  const [summary, setSummary] = useState({
-    totalWorkshops: 0,
-    publishedWorkshops: 0,
-    draftWorkshops: 0,
-    upcomingWorkshops: 0,
-    openRegistrations: 0,
-    fullyBookedWorkshops: 0,
-    totalRegistrations: 0,
-  });
+  const [summary, setSummary] = useState(null);
   const [workshops, setWorkshops] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -82,8 +74,21 @@ export default function AdminWorkshopsClient() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  const controllerRef = useRef(null);
+  const seqRef = useRef(0);
+  const debounceRef = useRef(null);
+  const hasMountedRef = useRef(false);
+  const prevSearchRef = useRef(search);
+
   const loadWorkshops = useCallback(
     async (targetPage = 1) => {
+      controllerRef.current?.abort();
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      const seq = ++seqRef.current;
+
+      setLoading(true);
+
       const params = new URLSearchParams({
         page: String(targetPage),
         limit: "10",
@@ -94,8 +99,15 @@ export default function AdminWorkshopsClient() {
       if (search.trim()) params.set("search", search.trim());
 
       const res = await adminApiRequest(
-        `/api/admin/workshops?${params.toString()}`
+        `/api/admin/workshops?${params.toString()}`,
+        {
+          signal: controller.signal,
+          timeoutMs: 10000,
+        }
       );
+
+      if (res.aborted || seq !== seqRef.current) return;
+
       if (res.unauthorized) {
         router.replace("/admin/login");
         return;
@@ -115,11 +127,32 @@ export default function AdminWorkshopsClient() {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    if (debounceRef.current !== null) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+
+    const searchChanged = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+
+    if (!hasMountedRef.current || !searchChanged) {
+      hasMountedRef.current = true;
       loadWorkshops(1);
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [loadWorkshops]);
+    } else {
+      debounceRef.current = setTimeout(() => {
+        debounceRef.current = null;
+        loadWorkshops(1);
+      }, 250);
+    }
+
+    return () => {
+      if (debounceRef.current !== null) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+      controllerRef.current?.abort();
+    };
+  }, [loadWorkshops, search]);
 
   const handleTogglePublish = async (ws) => {
     if (togglingId) return;
@@ -176,13 +209,13 @@ export default function AdminWorkshopsClient() {
   };
 
   const statCards = [
-    { label: "Total Workshops", value: summary.totalWorkshops },
-    { label: "Published", value: summary.publishedWorkshops },
-    { label: "Drafts", value: summary.draftWorkshops },
-    { label: "Upcoming", value: summary.upcomingWorkshops },
-    { label: "Open Registrations", value: summary.openRegistrations ?? 0 },
-    { label: "Fully Booked", value: summary.fullyBookedWorkshops ?? 0 },
-    { label: "Total Registrations", value: summary.totalRegistrations },
+    { label: "Total Workshops", value: summary?.totalWorkshops ?? null },
+    { label: "Published", value: summary?.publishedWorkshops ?? null },
+    { label: "Drafts", value: summary?.draftWorkshops ?? null },
+    { label: "Upcoming", value: summary?.upcomingWorkshops ?? null },
+    { label: "Open Registrations", value: summary?.openRegistrations ?? null },
+    { label: "Fully Booked", value: summary?.fullyBookedWorkshops ?? null },
+    { label: "Total Registrations", value: summary?.totalRegistrations ?? null },
   ];
 
   return (
@@ -218,7 +251,9 @@ export default function AdminWorkshopsClient() {
               {card.label}
             </p>
             <p className="mt-1.5 text-2xl font-semibold text-[#2F251E]">
-              {loading ? "—" : card.value}
+              {loading || card.value === null || card.value === undefined
+                ? "—"
+                : card.value}
             </p>
           </div>
         ))}
