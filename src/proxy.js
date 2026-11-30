@@ -7,7 +7,9 @@ export function buildAdminCspHeader(nonce, isDev = process.env.NODE_ENV === "dev
     "frame-ancestors 'none'",
     "form-action 'self'",
     "object-src 'none'",
-    `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ""}`,
+    // Allow React Fizz's static PPR shell timing script (`requestAnimationFrame(function(){$RT=performance.now()});`)
+    // without weakening nonce-based CSP or adding 'unsafe-inline'.
+    `script-src 'self' 'nonce-${nonce}' 'sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs='${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://sgp.cloud.appwrite.io https://cloud.appwrite.io",
     "font-src 'self' data:",

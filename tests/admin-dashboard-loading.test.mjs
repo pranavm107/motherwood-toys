@@ -209,3 +209,90 @@ test("10. Admin client components enforce AbortController, timeout, Retry, and n
   assert.match(workshops, /Retry/, "AdminWorkshopsClient must have Retry button");
   assert.match(workshops, /useState\(null\)/, "AdminWorkshopsClient summary must initialize to null");
 });
+
+test("11. Overview, Products, and Workshops APIs recover cleanly after failure on retry", async () => {
+  for (const [endpoint, payload] of [
+    ["/api/admin/overview", { ok: true, stats: { totalProducts: 8 }, recentProducts: [] }],
+    ["/api/admin/products?page=1&limit=8", { ok: true, products: [{ $id: "p1" }], pagination: { page: 1, total: 1 } }],
+    ["/api/admin/workshops?page=1&limit=10", { ok: true, workshops: [{ $id: "w1" }], summary: { totalWorkshops: 1 } }],
+  ]) {
+    let attempt = 0;
+    const fetchImpl = async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        return {
+          ok: false,
+          status: 500,
+          json: async () => ({ ok: false, error: "Temporary Appwrite failure" }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => payload,
+      };
+    };
+
+    const first = await adminFetchJson(endpoint, { fetchImpl });
+    assert.equal(first.ok, false);
+    assert.equal(first.status, 500);
+    assert.match(first.error, /Temporary Appwrite failure/);
+
+    const retry = await adminFetchJson(endpoint, { fetchImpl });
+    assert.equal(retry.ok, true);
+    assert.equal(retry.status, 200);
+    assert.deepEqual(retry.data, payload);
+  }
+});
+
+test("12. adminFetchJson detects HTTP 403 forbidden and protects against stale responses", async () => {
+  const forbidden = await adminFetchJson("/api/admin/products", {
+    fetchImpl: async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ ok: false, error: "Forbidden" }),
+    }),
+  });
+  assert.equal(forbidden.ok, false);
+  assert.equal(forbidden.unauthorized, true);
+  assert.equal(forbidden.status, 403);
+
+  // Stale-response protection: cancelling an older request when a newer one starts
+  const controller1 = new AbortController();
+  const controller2 = new AbortController();
+  const slowFetch = (_url, init) =>
+    new Promise((resolve, reject) => {
+      init.signal.addEventListener("abort", () => {
+        const err = new Error("Aborted");
+        err.name = "AbortError";
+        reject(err);
+      });
+      setTimeout(() => {
+        resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, marker: "stale" }),
+        });
+      }, 40);
+    });
+
+  const p1 = adminFetchJson("/api/admin/products?search=old", {
+    signal: controller1.signal,
+    fetchImpl: slowFetch,
+  });
+  controller1.abort();
+  const p2 = adminFetchJson("/api/admin/products?search=new", {
+    signal: controller2.signal,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, marker: "fresh" }),
+    }),
+  });
+
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(r1.ok, false);
+  assert.equal(r1.aborted, true);
+  assert.equal(r2.ok, true);
+  assert.equal(r2.data.marker, "fresh");
+});
