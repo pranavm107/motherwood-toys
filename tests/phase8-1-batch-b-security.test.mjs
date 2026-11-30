@@ -37,10 +37,11 @@ test("proxy generates unique per-request nonces and strict script-src CSP for /a
   assert.ok(nonce2 && nonce2.length >= 16);
   assert.notEqual(nonce1, nonce2);
 
-  // Strict script-src: nonce + strict-dynamic, no unsafe-inline
+  // Strict script-src: self (for PPR static chunks) + per-request nonce, no unsafe-inline or strict-dynamic
   const scriptSrc1 = csp1.split(";").find((d) => d.trim().startsWith("script-src")) || "";
+  assert.equal(scriptSrc1.includes("'self'"), true);
   assert.equal(scriptSrc1.includes(`'nonce-${nonce1}'`), true);
-  assert.equal(scriptSrc1.includes("'strict-dynamic'"), true);
+  assert.equal(scriptSrc1.includes("'strict-dynamic'"), false);
   assert.equal(scriptSrc1.includes("'unsafe-inline'"), false);
 
   assert.equal(res1.headers.get("Cache-Control"), "private, no-store");

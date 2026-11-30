@@ -7,7 +7,7 @@ export function buildAdminCspHeader(nonce, isDev = process.env.NODE_ENV === "dev
     "frame-ancestors 'none'",
     "form-action 'self'",
     "object-src 'none'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://sgp.cloud.appwrite.io https://cloud.appwrite.io",
     "font-src 'self' data:",
