@@ -12,11 +12,13 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category") || undefined;
     const limit = searchParams.get("limit") || 25;
+    const cursor = searchParams.get("cursor") || undefined;
 
-    const result = await listMediaFiles({ category, limit });
+    const result = await listMediaFiles({ category, limit, cursor });
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {
     const isValidationError =
+      error?.statusCode === 400 ||
       error?.message?.includes("Invalid") ||
       error?.message?.includes("category");
     return NextResponse.json(

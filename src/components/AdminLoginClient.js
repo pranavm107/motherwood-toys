@@ -1,17 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ShieldCheck, LogOut, Lock, AlertCircle, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Lock, AlertCircle, Loader2 } from "lucide-react";
 import { submitAdminLogin } from "@/lib/adminLoginClient";
 
+export function getSafeAdminRedirectPath(target) {
+  if (typeof target !== "string") return "/admin";
+  const trimmed = target.trim();
+  if (
+    !trimmed.startsWith("/admin") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("://") ||
+    trimmed.includes("\\")
+  ) {
+    return "/admin";
+  }
+  return trimmed === "/admin/login" ? "/admin" : trimmed;
+}
+
 export default function AdminLoginClient() {
+  const router = useRouter();
+  const redirectingRef = useRef(false);
+
   const [checking, setChecking] = useState(true);
-  const [sessionUser, setSessionUser] = useState(null);
+  const [redirecting, setRedirecting] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  const redirectToAdmin = useCallback(
+    (target = "/admin") => {
+      if (redirectingRef.current) return;
+      redirectingRef.current = true;
+      setRedirecting(true);
+      const safePath = getSafeAdminRedirectPath(target);
+      router.replace(safePath);
+      router.refresh();
+    },
+    [router]
+  );
 
   useEffect(() => {
     let active = true;
@@ -21,24 +50,24 @@ export default function AdminLoginClient() {
         if (res.ok) {
           const data = await res.json();
           if (data.ok && data.isAdmin) {
-            setSessionUser(data.user);
+            redirectToAdmin("/admin");
+            return;
           }
         }
+        setChecking(false);
       })
       .catch(() => {
-        // Ignore initial check network errors
-      })
-      .finally(() => {
         if (active) setChecking(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [redirectToAdmin]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    if (redirectingRef.current) return;
     setError("");
     setSubmitting(true);
 
@@ -49,71 +78,20 @@ export default function AdminLoginClient() {
         return;
       }
 
-      setSessionUser(result.user);
       setPassword("");
+      redirectToAdmin("/admin");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleLogout = async () => {
-    setError("");
-    setSubmitting(true);
-    try {
-      await fetch("/api/admin/auth/logout", {
-        method: "POST",
-        credentials: "same-origin",
-      });
-      setSessionUser(null);
-    } catch {
-      setError("Unable to sign out right now.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (checking) {
+  if (checking || redirecting) {
     return (
       <div className="flex items-center justify-center py-12 text-sm text-[#5C4E43]">
         <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#405B45]" />
-        Verifying administrator session...
-      </div>
-    );
-  }
-
-  if (sessionUser) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-start gap-3 rounded-2xl border border-[#405B45]/25 bg-[#405B45]/10 p-4">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#405B45]" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#35251D]">
-              Administrator Session Active
-            </p>
-            <p className="mt-1 truncate text-sm text-[#4A3B32]">
-              {sessionUser.name ? `${sessionUser.name} · ` : ""}
-              {sessionUser.email}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <Link
-            href="/"
-            className="text-sm font-medium text-[#405B45] underline underline-offset-4 hover:text-[#35251D]"
-          >
-            Return to Website
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-full bg-[#35251D] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4B362B] disabled:opacity-60"
-          >
-            <LogOut className="h-4 w-4" />
-            {submitting ? "Signing out..." : "Sign Out"}
-          </button>
-        </div>
+        {redirecting
+          ? "Redirecting to admin dashboard..."
+          : "Verifying administrator session..."}
       </div>
     );
   }
@@ -176,4 +154,3 @@ export default function AdminLoginClient() {
     </form>
   );
 }
-

@@ -1,3 +1,4 @@
+import { Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
 import {
@@ -43,7 +44,7 @@ export async function checkAppwriteHealth({
         tablesDB.listRows({
           databaseId: appwriteConfig.databaseId,
           tableId: appwriteConfig.productsTableId,
-          queries: [],
+          queries: [Query.limit(1)],
           total: false,
         }),
       { timeoutMs, operation: "health.appwrite.listRows" }

@@ -50,7 +50,7 @@ const VALUES = [
   },
 ];
 
-export default function BrandSections() {
+export default function BrandSections({ initialWorkshops = null }) {
   return (
     <>
       {/* SECTION 7: WHY MOTHERWOOD */}
@@ -299,7 +299,7 @@ export default function BrandSections() {
           </div>
         </div>
 
-        <PublicWorkshopsList />
+        <PublicWorkshopsList initialWorkshops={initialWorkshops} />
       </section>
 
       {/* SECTION 10: FOUNDER STORY */}

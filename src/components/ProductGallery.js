@@ -42,6 +42,7 @@ export default function ProductGallery({ images, productName }) {
                   alt={img.alt}
                   width={img.width}
                   height={img.height}
+                  sizes="80px"
                   className="h-full w-full object-cover"
                 />
               </button>

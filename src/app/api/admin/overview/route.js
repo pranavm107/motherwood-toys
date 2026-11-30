@@ -5,6 +5,7 @@ import { logger, sanitizeError } from "@/lib/logger";
 import { getOrCreateRequestId, withRequestIdHeader } from "@/lib/requestId";
 
 export async function GET(request) {
+  const startedAt = performance.now();
   const requestId = getOrCreateRequestId(request);
   const auth = await requireAdmin(request);
   if (!auth.ok) {
@@ -14,6 +15,7 @@ export async function GET(request) {
       requestId,
       outcome: "rejected",
       httpStatus: auth.status,
+      durationMs: Math.round(performance.now() - startedAt),
     });
     return withRequestIdHeader(
       NextResponse.json({ ok: false, error: auth.error }, { status: auth.status }),
@@ -33,6 +35,7 @@ export async function GET(request) {
       operation: "GET /api/admin/overview",
       requestId,
       outcome: "failed",
+      durationMs: Math.round(performance.now() - startedAt),
       ...sanitizeError(error, { httpStatus: 500 }),
     });
     return withRequestIdHeader(

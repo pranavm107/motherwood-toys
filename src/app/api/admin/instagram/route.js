@@ -26,6 +26,7 @@ export async function GET(request) {
     const sort = searchParams.get("sort") === "newest" ? "newest" : "displayOrder";
     const page = Number(searchParams.get("page") || 1);
     const limit = Number(searchParams.get("limit") || 12);
+    const cursor = searchParams.get("cursor") || "";
 
     const data = await listAdminInstagramPosts({
       search,
@@ -34,6 +35,7 @@ export async function GET(request) {
       sort,
       page,
       limit,
+      cursor,
     });
 
     return withRequestIdHeader(
@@ -41,17 +43,24 @@ export async function GET(request) {
       requestId
     );
   } catch (error) {
+    const status = error?.statusCode === 400 ? 400 : 500;
     logger.error("admin.instagram.list_failed", {
       service: "motherwood-api",
       operation: "GET /api/admin/instagram",
       requestId,
       outcome: "failed",
-      ...sanitizeError(error, { httpStatus: 500 }),
+      ...sanitizeError(error, { httpStatus: status }),
     });
     return withRequestIdHeader(
       NextResponse.json(
-        { ok: false, error: "Unable to load Instagram posts." },
-        { status: 500 }
+        {
+          ok: false,
+          error:
+            status === 400
+              ? error.message || "Invalid request."
+              : "Unable to load Instagram posts.",
+        },
+        { status }
       ),
       requestId
     );

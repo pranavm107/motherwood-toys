@@ -13,9 +13,16 @@ export const appwriteConfig = {
   enquiryNotesTableId:
     process.env.APPWRITE_ENQUIRY_NOTES_TABLE_ID || "enquiry_notes",
   workshopsTableId: process.env.APPWRITE_WORKSHOPS_TABLE_ID || "workshops",
+  workshopBatchesTableId:
+    process.env.APPWRITE_WORKSHOP_BATCHES_TABLE_ID || "workshop_batches",
+  workshopPricingOptionsTableId:
+    process.env.APPWRITE_WORKSHOP_PRICING_OPTIONS_TABLE_ID ||
+    "workshop_pricing_options",
   workshopRegistrationsTableId:
     process.env.APPWRITE_WORKSHOP_REGISTRATIONS_TABLE_ID ||
     "workshop_registrations",
+  workshopImagesTableId:
+    process.env.APPWRITE_WORKSHOP_IMAGES_TABLE_ID || "workshop_images",
   instagramPostsTableId:
     process.env.APPWRITE_INSTAGRAM_TABLE_ID || "instagram_posts",
   siteSettingsTableId:

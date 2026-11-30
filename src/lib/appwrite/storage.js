@@ -40,6 +40,30 @@ const ALLOWED_MIME_EXTENSIONS = {
 
 const VALID_FILE_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 
+export function isValidStorageId(id) {
+  return typeof id === "string" && VALID_FILE_ID_REGEX.test(id);
+}
+
+/**
+ * Builds strict response headers for admin-served storage objects.
+ * Permits inline rendering only for verified raster image MIME types
+ * (JPEG, PNG, WebP) and forces attachment download otherwise.
+ */
+export function buildSafeMediaResponseHeaders(mimeType) {
+  const normalized =
+    typeof mimeType === "string"
+      ? mimeType.split(";")[0].trim().toLowerCase()
+      : "";
+  const isSafeInlineImage = Object.hasOwn(ALLOWED_MIME_EXTENSIONS, normalized);
+
+  return {
+    "Content-Type": isSafeInlineImage ? normalized : "application/octet-stream",
+    "Content-Disposition": isSafeInlineImage ? "inline" : "attachment",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+}
+
 export function isValidMediaCategory(category) {
   return Boolean(category && Object.hasOwn(MEDIA_CATEGORIES, category));
 }
@@ -225,47 +249,126 @@ export async function uploadMediaFile({ file, category, customName }) {
   }
 }
 
-export async function listMediaFiles({ category, limit = 25 } = {}) {
+export async function listMediaFiles({
+  category,
+  limit = 25,
+  cursor = null,
+  storageOverride = null,
+} = {}) {
   if (category && !isValidMediaCategory(category)) {
     throw new Error("Invalid media category filter.");
   }
 
-  const { storage } = getAppwriteServer();
-  const queries = [Query.limit(Math.min(Math.max(Number(limit) || 25, 1), 100))];
+  if (cursor && !isValidStorageId(cursor)) {
+    const err = new Error("Invalid pagination cursor.");
+    err.statusCode = 400;
+    throw err;
+  }
 
-  const response = await withReadTimeout(
-    () =>
-      storage.listFiles({
-        bucketId: appwriteConfig.imagesBucketId,
-        queries,
-      }),
-    {
-      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
-      operation: "listMediaFiles.listFiles",
+  const storage = storageOverride || getAppwriteServer().storage;
+  const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 100);
+
+  const mapMediaFile = (file) => {
+    const inferred = inferCategoryFromFileId(file.$id);
+    const isPublic = inferred ? MEDIA_CATEGORIES[inferred].isPublic : false;
+    return {
+      fileId: file.$id,
+      category: inferred,
+      isPublic,
+      name: file.name,
+      mimeType: file.mimeType,
+      sizeOriginal: file.sizeOriginal,
+      createdAt: file.$createdAt,
+      // Never expose public URLs for private reference images.
+      url: isPublic ? getPublicMediaUrl(file.$id) : null,
+    };
+  };
+
+  if (!category) {
+    const queries = [Query.limit(safeLimit)];
+    if (cursor) {
+      queries.push(Query.cursorAfter(cursor));
     }
-  );
 
-  const files = (response.files || [])
-    .map((file) => {
-      const inferred = inferCategoryFromFileId(file.$id);
-      const isPublic = inferred ? MEDIA_CATEGORIES[inferred].isPublic : false;
-      return {
-        fileId: file.$id,
-        category: inferred,
-        isPublic,
-        name: file.name,
-        mimeType: file.mimeType,
-        sizeOriginal: file.sizeOriginal,
-        createdAt: file.$createdAt,
-        // Never expose public URLs for private reference images.
-        url: isPublic ? getPublicMediaUrl(file.$id) : null,
-      };
-    })
-    .filter((file) => (!category ? true : file.category === category));
+    const response = await withReadTimeout(
+      () =>
+        storage.listFiles({
+          bucketId: appwriteConfig.imagesBucketId,
+          queries,
+        }),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+        operation: "listMediaFiles.listFiles",
+      }
+    );
+
+    const rawFiles = response.files || [];
+    const files = rawFiles.map(mapMediaFile);
+    const nextCursor =
+      rawFiles.length === safeLimit ? rawFiles[rawFiles.length - 1].$id : null;
+
+    return {
+      total: files.length,
+      files,
+      nextCursor,
+      hasMore: Boolean(nextCursor),
+    };
+  }
+
+  // When filtering by category, cursor-paginate through bucket batches until
+  // `safeLimit` matching items are collected or the bucket is exhausted.
+  const files = [];
+  let scanCursor = cursor || null;
+  let nextCursor = null;
+  let hasMore = false;
+
+  while (files.length < safeLimit) {
+    const batchQueries = [Query.limit(100)];
+    if (scanCursor) {
+      batchQueries.push(Query.cursorAfter(scanCursor));
+    }
+
+    const response = await withReadTimeout(
+      () =>
+        storage.listFiles({
+          bucketId: appwriteConfig.imagesBucketId,
+          queries: batchQueries,
+        }),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+        operation: "listMediaFiles.listFiles",
+      }
+    );
+
+    const batch = response.files || [];
+    if (batch.length === 0) break;
+
+    for (let i = 0; i < batch.length; i++) {
+      const mapped = mapMediaFile(batch[i]);
+      if (mapped.category === category) {
+        files.push(mapped);
+        if (files.length === safeLimit) {
+          const remainingInBatch = i < batch.length - 1;
+          if (remainingInBatch || batch.length === 100) {
+            nextCursor = batch[i].$id;
+            hasMore = true;
+          }
+          break;
+        }
+      }
+    }
+
+    if (files.length === safeLimit || batch.length < 100) {
+      break;
+    }
+    scanCursor = batch[batch.length - 1].$id;
+  }
 
   return {
     total: files.length,
     files,
+    nextCursor,
+    hasMore,
   };
 }
 

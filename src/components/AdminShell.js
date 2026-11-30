@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import InstagramIcon from "@/components/InstagramIcon";
 import { SITE_CONFIG } from "@/config/site";
+import { performAdminSignOut } from "@/lib/adminLogoutClient";
 
 const NAV_ITEMS = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard, active: true },
@@ -28,17 +29,18 @@ const NAV_ITEMS = [
   { label: "Settings", href: "/admin/settings", icon: Settings, active: true },
 ];
 
-export default function AdminShell({ children }) {
+export default function AdminShell({ children, initialUser = null }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLoginPage = pathname === "/admin/login";
 
-  const [checking, setChecking] = useState(!isLoginPage);
-  const [adminUser, setAdminUser] = useState(null);
+  const [checking, setChecking] = useState(!isLoginPage && !initialUser);
+  const [adminUser, setAdminUser] = useState(initialUser);
+  const [signingOut, setSigningOut] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    if (isLoginPage) {
+    if (isLoginPage || initialUser) {
       return;
     }
 
@@ -66,14 +68,18 @@ export default function AdminShell({ children }) {
     return () => {
       active = false;
     };
-  }, [isLoginPage, router]);
+  }, [isLoginPage, initialUser, router]);
 
   const handleSignOut = async () => {
-    await fetch("/api/admin/auth/logout", {
-      method: "POST",
-      credentials: "same-origin",
+    if (signingOut) return;
+    setSigningOut(true);
+    await performAdminSignOut({
+      onClearUser: () => setAdminUser(null),
+      onRedirect: (target) => {
+        router.replace(target);
+        router.refresh();
+      },
     });
-    router.replace("/admin/login");
   };
 
   if (isLoginPage) {
@@ -93,7 +99,11 @@ export default function AdminShell({ children }) {
     <nav aria-label="Admin Navigation" className="space-y-1">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        const isCurrent = item.active && pathname === item.href;
+        const isCurrent =
+          item.active &&
+          (item.href === "/admin"
+            ? pathname === "/admin"
+            : pathname === item.href || pathname.startsWith(`${item.href}/`));
 
         if (!item.active) {
           return (

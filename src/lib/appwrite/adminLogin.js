@@ -3,6 +3,7 @@ import { appwriteConfig, validateServerConfig } from "./config.js";
 import { isAuthorizedAdmin } from "./adminAuth.js";
 import { getTrustedClientIp } from "../requestIp.js";
 import { enforceRateLimit } from "../rateLimit.js";
+import { parseJsonBody } from "../requestValidation.js";
 import {
   APPWRITE_READ_TIMEOUTS,
   isAppwriteReadTimeoutError,
@@ -73,7 +74,15 @@ export async function handleAdminLogin(
   try {
     validateServerConfig();
 
-    const body = await request.json().catch(() => null);
+    const parsed = await parseJsonBody(request, { maxBytes: 32 * 1024 });
+    if (!parsed.ok) {
+      return {
+        status: parsed.status,
+        body: { ok: false, error: parsed.error },
+      };
+    }
+
+    const body = parsed.data;
     const email = typeof body?.email === "string" ? body.email.trim() : "";
     const password = typeof body?.password === "string" ? body.password : "";
 

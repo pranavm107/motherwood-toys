@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ShieldCheck, Lock, HardDrive, KeyRound, Clock, UserCheck, Mail } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { getCachedPublicSettings } from "@/lib/appwrite/cachedSettings";
+import { getDefaultPublicSettings } from "@/lib/appwrite/settings";
 
 // Update this date whenever the Privacy Policy content is revised.
 const LAST_UPDATED = "November 28, 2026";
@@ -22,7 +23,12 @@ function buildWhatsAppHref(settings) {
 }
 
 export default async function PrivacyPolicyPage() {
-  const settings = await getCachedPublicSettings();
+  let settings;
+  try {
+    settings = await getCachedPublicSettings();
+  } catch {
+    settings = getDefaultPublicSettings();
+  }
   const brandName = settings.business_name || SITE_CONFIG.name;
   const phoneDisplay = settings.business_phone || SITE_CONFIG.whatsappDisplay;
   const email = settings.business_email || "";

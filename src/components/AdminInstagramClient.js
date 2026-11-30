@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
   Plus,
@@ -18,6 +18,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import {
+  createInitialMediaPickerState,
+  fetchMediaPickerPage,
+} from "@/lib/adminMediaPickerClient";
 
 const EMPTY_FORM = {
   postUrl: "",
@@ -61,7 +65,14 @@ export default function AdminInstagramClient() {
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [existingMedia, setExistingMedia] = useState([]);
+  const [mediaPicker, setMediaPicker] = useState(createInitialMediaPickerState);
+  const mediaPickerRef = useRef(mediaPicker);
+  const mediaInFlightRef = useRef(false);
+  const mediaCategoryRef = useRef("instagram");
+
+  useEffect(() => {
+    mediaPickerRef.current = mediaPicker;
+  }, [mediaPicker]);
 
   const loadPosts = useCallback(
     async (targetPage = 1) => {
@@ -134,17 +145,47 @@ export default function AdminInstagramClient() {
     };
   }, [contentType, statusFilter, sort, search]);
 
-  const loadCompatibleMedia = () => {
-    fetch("/api/admin/media?category=instagram&limit=50", {
-      credentials: "same-origin",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok && Array.isArray(data.files)) {
-          setExistingMedia(data.files);
-        }
-      })
-      .catch(() => {});
+  const loadCompatibleMedia = async ({ append = false, category = "instagram" } = {}) => {
+    if (mediaInFlightRef.current) return;
+
+    const categoryChanged = mediaCategoryRef.current !== category;
+    const baseState =
+      !append || categoryChanged
+        ? createInitialMediaPickerState()
+        : mediaPickerRef.current;
+
+    if (categoryChanged) {
+      mediaCategoryRef.current = category;
+    }
+
+    if (append && (!baseState.hasMore || !baseState.nextCursor)) {
+      return;
+    }
+
+    mediaInFlightRef.current = true;
+    const pendingState = {
+      ...baseState,
+      loading: !append,
+      loadingMore: append,
+      error: "",
+    };
+    mediaPickerRef.current = pendingState;
+    setMediaPicker(pendingState);
+
+    try {
+      const result = await fetchMediaPickerPage({
+        state: baseState,
+        category,
+        limit: 50,
+        append,
+      });
+      if (!result.skipped) {
+        mediaPickerRef.current = result.nextState;
+        setMediaPicker(result.nextState);
+      }
+    } finally {
+      mediaInFlightRef.current = false;
+    }
   };
 
   const openCreateModal = () => {
@@ -619,25 +660,92 @@ export default function AdminInstagramClient() {
                 </div>
               </div>
 
-              {existingMedia.length > 0 && (
+              {(mediaPicker.loading ||
+                mediaPicker.files.length > 0 ||
+                mediaPicker.error ||
+                mediaPicker.initialized) && (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#35251D]">
                     Or Select Existing Instagram Media
                   </label>
-                  <select
-                    value={form.imageFileId}
-                    onChange={(e) =>
-                      setForm({ ...form, imageFileId: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3 py-2 text-sm"
-                  >
-                    <option value="">None / Upload after saving</option>
-                    {existingMedia.map((m) => (
-                      <option key={m.fileId} value={m.fileId}>
-                        {m.name} ({m.fileId})
-                      </option>
-                    ))}
-                  </select>
+
+                  {mediaPicker.loading && mediaPicker.files.length === 0 ? (
+                    <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3 py-2 text-xs text-[#5C4E43]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#405B45]" />
+                      Loading Instagram media...
+                    </div>
+                  ) : mediaPicker.files.length > 0 ? (
+                    <select
+                      value={form.imageFileId}
+                      onChange={(e) =>
+                        setForm({ ...form, imageFileId: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#DFD4C4] bg-[#F8F5EF] px-3 py-2 text-sm"
+                    >
+                      <option value="">None / Upload after saving</option>
+                      {mediaPicker.files.map((m) => (
+                        <option key={m.fileId} value={m.fileId}>
+                          {m.name} ({m.fileId})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    !mediaPicker.error && (
+                      <p className="mt-1.5 text-xs text-[#6B5A4E]">
+                        No compatible Instagram media found.
+                      </p>
+                    )
+                  )}
+
+                  {mediaPicker.error && (
+                    <div
+                      role="alert"
+                      className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[#E7C6B8] bg-[#FDF6F3] px-3 py-2 text-xs text-[#9C5234]"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        {mediaPicker.error}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          loadCompatibleMedia({
+                            append: mediaPicker.files.length > 0,
+                          })
+                        }
+                        className="shrink-0 font-semibold underline hover:no-underline"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#6B5A4E]">
+                    <span>
+                      {mediaPicker.files.length > 0 && !mediaPicker.hasMore
+                        ? `All matching media loaded (${mediaPicker.files.length}).`
+                        : mediaPicker.files.length > 0
+                          ? `Showing ${mediaPicker.files.length} media file(s).`
+                          : ""}
+                    </span>
+                    {mediaPicker.hasMore && (
+                      <button
+                        type="button"
+                        disabled={mediaPicker.loadingMore || mediaPicker.loading}
+                        onClick={() => loadCompatibleMedia({ append: true })}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD4C4] bg-[#F8F5EF] px-3 py-1 font-semibold text-[#35251D] hover:bg-[#F0E9DE] disabled:opacity-50"
+                      >
+                        {mediaPicker.loadingMore ? (
+                          <>
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                            Loading more...
+                          </>
+                        ) : (
+                          "Load more media"
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 

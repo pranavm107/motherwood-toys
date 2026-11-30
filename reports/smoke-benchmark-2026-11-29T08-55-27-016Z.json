@@ -1,0 +1,876 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T08:55:27.016Z",
+  "targetBaseUrl": "https://motherwood-toys.vercel.app",
+  "isLocalTarget": false,
+  "iterationsPerEndpoint": 5,
+  "timeoutMs": 10000,
+  "method": "GET",
+  "executionMode": "sequential",
+  "note": "Initial requests are labeled as initial observations, not guaranteed cold-cache measurements. Warm Edge/cache responses do not measure direct Appwrite database latency.",
+  "overallOutcome": "PASS",
+  "endpoints": [
+    {
+      "id": "public_home",
+      "kind": "public",
+      "path": "/",
+      "expectedStatus": 200,
+      "applicationCachePolicy": {
+        "renderingMode": "public_page",
+        "intendedCdnTtlSeconds": null,
+        "expectedOriginHeader": null
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 1154.88,
+        "payloadBytes": 151127,
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "0",
+        "xVercelCache": "PRERENDER"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 349.12,
+          "payloadBytes": 151127,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 87.51,
+          "payloadBytes": 151127,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 342.41,
+          "payloadBytes": 151127,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 91.47,
+          "payloadBytes": 151127,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 291.96,
+          "payloadBytes": 151127,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 87.51,
+        "maxMs": 349.12,
+        "avgMs": 232.49,
+        "p50Ms": 291.96,
+        "p95Ms": 349.12
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "1"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "PRERENDER",
+          "HIT"
+        ],
+        "initialValue": "PRERENDER",
+        "warmValues": [
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "NOT APPLICABLE",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_product_detail",
+      "kind": "public",
+      "path": "/products/koala-swing",
+      "expectedStatus": 200,
+      "applicationCachePolicy": {
+        "renderingMode": "public_page",
+        "intendedCdnTtlSeconds": null,
+        "expectedOriginHeader": null
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 527.55,
+        "payloadBytes": 76952,
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "0",
+        "xVercelCache": "PRERENDER"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 85.57,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 73.62,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 71.16,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 86.1,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 70.53,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 70.53,
+        "maxMs": 86.1,
+        "avgMs": 77.4,
+        "p50Ms": 73.62,
+        "p95Ms": 86.1
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "0"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "PRERENDER",
+          "HIT"
+        ],
+        "initialValue": "PRERENDER",
+        "warmValues": [
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "NOT APPLICABLE",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_health_appwrite",
+      "kind": "public",
+      "path": "/api/health/appwrite",
+      "expectedStatus": 200,
+      "applicationCachePolicy": {
+        "renderingMode": "dynamic_api",
+        "intendedCdnTtlSeconds": 15,
+        "expectedOriginHeader": "public, max-age=0, s-maxage=15"
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 788.95,
+        "payloadBytes": 32,
+        "cacheControl": "public, max-age=0",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 72.31,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 68.48,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 65.18,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 68.87,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 79.32,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 65.18,
+        "maxMs": 79.32,
+        "avgMs": 70.83,
+        "p50Ms": 68.87,
+        "p95Ms": 79.32
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0",
+        "age": "1"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "MISS",
+          "HIT"
+        ],
+        "initialValue": "MISS",
+        "warmValues": [
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_workshops",
+      "kind": "public",
+      "path": "/api/workshops",
+      "expectedStatus": 200,
+      "applicationCachePolicy": {
+        "renderingMode": "dynamic_api",
+        "intendedCdnTtlSeconds": 30,
+        "expectedOriginHeader": "public, max-age=0, s-maxage=30, stale-while-revalidate=30"
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 667.3,
+        "payloadBytes": 26,
+        "cacheControl": "public, max-age=0",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 66.12,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 87.23,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 67.06,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 64.71,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 82.26,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 64.71,
+        "maxMs": 87.23,
+        "avgMs": 73.48,
+        "p50Ms": 67.06,
+        "p95Ms": 87.23
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0",
+        "age": "1"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "MISS",
+          "HIT"
+        ],
+        "initialValue": "MISS",
+        "warmValues": [
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_instagram",
+      "kind": "public",
+      "path": "/api/instagram",
+      "expectedStatus": 200,
+      "applicationCachePolicy": {
+        "renderingMode": "static_api",
+        "intendedCdnTtlSeconds": 60,
+        "expectedOriginHeader": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 503.52,
+        "payloadBytes": 22,
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "0",
+        "xVercelCache": "PRERENDER"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 222.96,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 64.62,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 64,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 82.94,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 82.18,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 64,
+        "maxMs": 222.96,
+        "avgMs": 103.34,
+        "p50Ms": 82.18,
+        "p95Ms": 222.96
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "0"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "PRERENDER",
+          "HIT"
+        ],
+        "initialValue": "PRERENDER",
+        "warmValues": [
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_settings",
+      "kind": "public",
+      "path": "/api/settings",
+      "expectedStatus": 200,
+      "applicationCachePolicy": {
+        "renderingMode": "static_api",
+        "intendedCdnTtlSeconds": 60,
+        "expectedOriginHeader": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 491.13,
+        "payloadBytes": 1837,
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "0",
+        "xVercelCache": "PRERENDER"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 71.29,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 71.61,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 63.72,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 66.39,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 74.75,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 63.72,
+        "maxMs": 74.75,
+        "avgMs": 69.55,
+        "p50Ms": 71.29,
+        "p95Ms": 74.75
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "0"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "PRERENDER",
+          "HIT"
+        ],
+        "initialValue": "PRERENDER",
+        "warmValues": [
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT",
+          "HIT"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "admin_overview_unauth",
+      "kind": "admin",
+      "path": "/api/admin/overview",
+      "expectedStatus": 401,
+      "applicationCachePolicy": {
+        "renderingMode": "admin_api",
+        "intendedCdnTtlSeconds": 0,
+        "expectedOriginHeader": "private, no-store"
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 401,
+        "durationMs": 429.3,
+        "payloadBytes": 47,
+        "cacheControl": "private, no-store",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 401,
+          "durationMs": 306.67,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 2,
+          "status": 401,
+          "durationMs": 300.97,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 3,
+          "status": 401,
+          "durationMs": 416.36,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 4,
+          "status": 401,
+          "durationMs": 308.31,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 5,
+          "status": 401,
+          "durationMs": 306.54,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 300.97,
+        "maxMs": 416.36,
+        "avgMs": 327.77,
+        "p50Ms": 306.67,
+        "p95Ms": 416.36
+      },
+      "cacheHeaders": {
+        "cacheControl": "private, no-store",
+        "age": "0"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "MISS"
+        ],
+        "initialValue": "MISS",
+        "warmValues": [
+          "MISS",
+          "MISS",
+          "MISS",
+          "MISS",
+          "MISS"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "PASS",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "admin_enquiries_unauth",
+      "kind": "admin",
+      "path": "/api/admin/enquiries",
+      "expectedStatus": 401,
+      "applicationCachePolicy": {
+        "renderingMode": "admin_api",
+        "intendedCdnTtlSeconds": 0,
+        "expectedOriginHeader": "private, no-store"
+      },
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 401,
+        "durationMs": 310,
+        "payloadBytes": 47,
+        "cacheControl": "private, no-store",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 401,
+          "durationMs": 275.84,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 2,
+          "status": 401,
+          "durationMs": 306.6,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 3,
+          "status": 401,
+          "durationMs": 301.35,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 4,
+          "status": 401,
+          "durationMs": 340.02,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 5,
+          "status": 401,
+          "durationMs": 331.03,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 275.84,
+        "maxMs": 340.02,
+        "avgMs": 310.97,
+        "p50Ms": 306.6,
+        "p95Ms": 340.02
+      },
+      "cacheHeaders": {
+        "cacheControl": "private, no-store",
+        "age": "0"
+      },
+      "cdnObservation": {
+        "headerPresent": true,
+        "observedValues": [
+          "MISS"
+        ],
+        "initialValue": "MISS",
+        "warmValues": [
+          "MISS",
+          "MISS",
+          "MISS",
+          "MISS",
+          "MISS"
+        ],
+        "note": "Observed x-vercel-cache values reflect CDN edge status for individual probes and do not independently prove exact origin TTL duration."
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "PASS",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    }
+  ]
+}

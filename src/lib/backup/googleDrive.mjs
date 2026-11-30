@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { google } from "googleapis";
-import { sha256Hex } from "./crypto.mjs";
+import { computeFileHashesStreaming, sha256Hex } from "./crypto.mjs";
 import { logger, sanitizeError } from "../logger.js";
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
@@ -464,11 +464,10 @@ export async function uploadEncryptedArchive(
   let expectedSha256 = sha256;
 
   if (filePath) {
-    const stat = fs.statSync(filePath);
-    expectedSize = stat.size;
-    const fileBytes = fs.readFileSync(filePath);
-    expectedMd5 = crypto.createHash("md5").update(fileBytes).digest("hex");
-    if (!expectedSha256) expectedSha256 = sha256Hex(fileBytes);
+    const streamed = await computeFileHashesStreaming(filePath);
+    expectedSize = streamed.size;
+    expectedMd5 = streamed.md5;
+    if (!expectedSha256) expectedSha256 = streamed.sha256;
   } else if (Buffer.isBuffer(buffer)) {
     expectedSize = buffer.length;
     expectedMd5 = crypto.createHash("md5").update(buffer).digest("hex");
@@ -707,5 +706,30 @@ export async function downloadDriveFile(drive, fileId, { retryOptions = {} } = {
   }
 
   return { buffer, metadata: meta, sha256: actualSha256 };
+}
+
+/**
+ * Deletes a Google Drive file with bounded retry. Treats 404 as idempotent success.
+ */
+export async function deleteDriveFile(drive, fileId, { retryOptions = {} } = {}) {
+  if (!fileId) return { deleted: false, skipped: true };
+
+  try {
+    await withRetry(
+      () =>
+        drive.files.delete(
+          { fileId, supportsAllDrives: true },
+          { timeout: DRIVE_TIMEOUTS.metadata, retry: false }
+        ),
+      { label: `Drive delete ${fileId}`, ...retryOptions }
+    );
+    return { deleted: true, fileId };
+  } catch (err) {
+    const status = Number(err?.code ?? err?.status ?? err?.response?.status);
+    if (status === 404) {
+      return { deleted: true, fileId, alreadyMissing: true };
+    }
+    throw err;
+  }
 }
 

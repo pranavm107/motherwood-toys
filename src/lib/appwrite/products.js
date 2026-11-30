@@ -4,6 +4,7 @@ import { getAppwriteServer } from "./server.js";
 import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
+import { logger, sanitizeError } from "../logger.js";
 
 const ALLOWED_CATEGORIES = [
   "Swings & Movement",
@@ -290,53 +291,135 @@ export async function listAdminProducts({
   status = "All",
   page = 1,
   limit = 8,
+  tablesDBOverride = null,
 } = {}) {
-  const { tablesDB } = getAppwriteServer();
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
 
   const safeLimit = Math.min(Math.max(Number(limit) || 8, 1), 50);
   const safePage = clampPage(page, 1);
 
-  const queries = [Query.limit(100), Query.orderDesc("$createdAt")];
+  const filterQueries = [];
   if (category && category !== "All") {
-    queries.push(Query.equal("category", category));
+    filterQueries.push(Query.equal("category", category));
   }
   if (status === "published") {
-    queries.push(Query.equal("published", true));
+    filterQueries.push(Query.equal("published", true));
   } else if (status === "draft") {
-    queries.push(Query.equal("published", false));
+    filterQueries.push(Query.equal("published", false));
   }
 
-  const res = await withReadTimeout(
-    () =>
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.productsTableId,
-        queries,
-        total: true,
-      }),
-    {
-      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
-      operation: "listAdminProducts.listRows",
-    }
-  );
-
-  let rows = res.rows || [];
   const term = normalizeSearchTerm(search);
-  if (term) {
-    rows = rows.filter(
-      (r) =>
-        String(r.Name || "").toLowerCase().includes(term) ||
-        String(r.productcode || "").toLowerCase().includes(term) ||
-        String(r.shortDescription || "").toLowerCase().includes(term) ||
-        String(r.description || "").toLowerCase().includes(term)
+  let pagedRows = [];
+  let total = 0;
+  let clampedPage = safePage;
+
+  if (!term) {
+    const offset = (safePage - 1) * safeLimit;
+    const res = await withReadTimeout(
+      () =>
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.productsTableId,
+          queries: [
+            ...filterQueries,
+            Query.orderDesc("$createdAt"),
+            Query.limit(safeLimit),
+            Query.offset(offset),
+          ],
+          total: true,
+        }),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+        operation: "listAdminProducts.listRows",
+      }
     );
+
+    pagedRows = res.rows || [];
+    total = res.total ?? pagedRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+
+    if (safePage > totalPages) {
+      clampedPage = totalPages;
+      if (total > 0) {
+        const clampedOffset = (clampedPage - 1) * safeLimit;
+        const clampedRes = await withReadTimeout(
+          () =>
+            tablesDB.listRows({
+              databaseId: appwriteConfig.databaseId,
+              tableId: appwriteConfig.productsTableId,
+              queries: [
+                ...filterQueries,
+                Query.orderDesc("$createdAt"),
+                Query.limit(safeLimit),
+                Query.offset(clampedOffset),
+              ],
+              total: true,
+            }),
+          {
+            timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+            operation: "listAdminProducts.clampedListRows",
+          }
+        );
+        pagedRows = clampedRes.rows || [];
+        total = clampedRes.total ?? total;
+      } else {
+        pagedRows = [];
+      }
+    }
+  } else {
+    const SCAN_BATCH = 100;
+    const MAX_SCAN_PAGES = 10;
+    let cursor = null;
+    const matched = [];
+
+    for (let scanPage = 0; scanPage < MAX_SCAN_PAGES; scanPage++) {
+      const scanQueries = [
+        ...filterQueries,
+        Query.orderDesc("$createdAt"),
+        Query.limit(SCAN_BATCH),
+      ];
+      if (cursor) {
+        scanQueries.push(Query.cursorAfter(cursor));
+      }
+
+      const res = await withReadTimeout(
+        () =>
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productsTableId,
+            queries: scanQueries,
+            total: false,
+          }),
+        {
+          timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+          operation: "listAdminProducts.searchScan",
+        }
+      );
+
+      const batch = res.rows || [];
+      for (const r of batch) {
+        if (
+          String(r.Name || "").toLowerCase().includes(term) ||
+          String(r.productcode || "").toLowerCase().includes(term) ||
+          String(r.shortDescription || "").toLowerCase().includes(term) ||
+          String(r.description || "").toLowerCase().includes(term)
+        ) {
+          matched.push(r);
+        }
+      }
+
+      if (batch.length < SCAN_BATCH) break;
+      cursor = batch[batch.length - 1].$id;
+    }
+
+    total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+    clampedPage = Math.min(safePage, totalPages);
+    const offset = (clampedPage - 1) * safeLimit;
+    pagedRows = matched.slice(offset, offset + safeLimit);
   }
 
-  const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
-  const clampedPage = Math.min(safePage, totalPages);
-  const offset = (clampedPage - 1) * safeLimit;
-  const pagedRows = rows.slice(offset, offset + safeLimit);
 
   const imagesMap = await listImagesForProducts(
     tablesDB,
@@ -430,38 +513,103 @@ export async function updateAdminProduct(id, input) {
   return mapAppwriteProductToDto(updated, imagesMap.get(updated.$id) || []);
 }
 
-export async function deleteAdminProduct(id) {
-  const { tablesDB } = getAppwriteServer();
+export async function deleteAdminProduct(
+  id,
+  { tablesDBOverride = null, deleteMediaFileOverride = null } = {}
+) {
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+  const deleteFileFn = deleteMediaFileOverride || deleteMediaFile;
+
+  let existing = null;
+  try {
+    existing = await tablesDB.getRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.productsTableId,
+      rowId: id,
+    });
+  } catch (error) {
+    if (error?.code !== 404) {
+      throw error;
+    }
+  }
 
   const imagesMap = await listImagesForProducts(tablesDB, [id]);
   const linkedImages = imagesMap.get(id) || [];
 
+  // Preserve 404 semantics when neither the product nor orphaned image rows exist.
+  if (!existing && linkedImages.length === 0) {
+    const notFoundErr = new Error("Product not found.");
+    notFoundErr.code = 404;
+    throw notFoundErr;
+  }
+
+  // 1. Delete parent product row first so any DB failure leaves linked image rows
+  //    and storage files untouched.
+  if (existing) {
+    await tablesDB.deleteRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.productsTableId,
+      rowId: id,
+    });
+  }
+
+  // 2. Delete storage files and linked product_images rows. Delete the storage file
+  //    before its product_images row so a storage failure retains the row for safe retry.
+  let deletedImages = 0;
+  let failedCleanups = 0;
+  let lastError = null;
+
   for (const img of linkedImages) {
+    let fileDeleted = true;
+
+    if (img.fileId) {
+      try {
+        await deleteFileFn(img.fileId);
+      } catch (error) {
+        if (error?.code !== 404) {
+          fileDeleted = false;
+          failedCleanups++;
+          lastError = error;
+        }
+      }
+    }
+
+    if (!fileDeleted) {
+      continue;
+    }
+
     try {
       await tablesDB.deleteRow({
         databaseId: appwriteConfig.databaseId,
         tableId: appwriteConfig.productImagesTableId,
         rowId: img.$id,
       });
-    } catch {
-      // Continue cleanup
-    }
-    if (img.fileId) {
-      try {
-        await deleteMediaFile(img.fileId);
-      } catch {
-        // Continue cleanup
+      deletedImages++;
+    } catch (error) {
+      if (error?.code === 404) {
+        continue;
       }
+      failedCleanups++;
+      lastError = error;
     }
   }
 
-  await tablesDB.deleteRow({
-    databaseId: appwriteConfig.databaseId,
-    tableId: appwriteConfig.productsTableId,
-    rowId: id,
-  });
+  if (failedCleanups > 0) {
+    logger.warn("product.delete.cleanup_incomplete", {
+      service: "appwrite",
+      operation: "deleteAdminProduct",
+      outcome: "partial_failure",
+      recordCount: failedCleanups,
+      ...sanitizeError(lastError, { fallbackCategory: "upstream_error" }),
+    });
+    const err = new Error(
+      `Product deleted, but ${failedCleanups} image cleanup operation(s) failed. Retry deletion to complete cleanup.`
+    );
+    err.code = "PRODUCT_CLEANUP_INCOMPLETE";
+    throw err;
+  }
 
-  return { deleted: true, id };
+  return { deleted: true, id, deletedImages };
 }
 
 export async function addAdminProductImage({

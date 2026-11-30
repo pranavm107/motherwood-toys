@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -8,6 +9,15 @@ import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { MotionProvider } from "@/components/MotionPrimitives";
 import { SITE_CONFIG } from "@/config/site";
 import { getCachedPublicSettings } from "@/lib/appwrite/cachedSettings";
+import { getDefaultPublicSettings } from "@/lib/appwrite/settings";
+
+async function loadSafePublicSettings() {
+  try {
+    return await getCachedPublicSettings();
+  } catch {
+    return getDefaultPublicSettings();
+  }
+}
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-dm-serif",
@@ -22,7 +32,7 @@ const dmSans = DM_Sans({
 });
 
 export async function generateMetadata() {
-  const settings = await getCachedPublicSettings();
+  const settings = await loadSafePublicSettings();
   const title = settings.seo_title || `${SITE_CONFIG.name} | ${SITE_CONFIG.tagline}`;
   const description = settings.seo_description || SITE_CONFIG.description;
   const ogTitle = settings.og_title || `${SITE_CONFIG.name} — Handcrafted Wooden Toys`;
@@ -59,7 +69,7 @@ export async function generateMetadata() {
 }
 
 export default async function RootLayout({ children }) {
-  const settings = await getCachedPublicSettings();
+  const settings = await loadSafePublicSettings();
 
   return (
     <html
@@ -73,7 +83,9 @@ export default async function RootLayout({ children }) {
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />
-            <FloatingWhatsApp />
+            <Suspense fallback={null}>
+              <FloatingWhatsApp />
+            </Suspense>
           </MotionProvider>
         </SiteSettingsProvider>
       </body>

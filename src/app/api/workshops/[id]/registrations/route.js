@@ -59,9 +59,10 @@ export async function POST(request, { params }) {
     const idempotencyKey =
       request.headers.get("idempotency-key") || body.idempotencyKey || "";
 
+    const batchScope = body.batchId ? `:${String(body.batchId).trim()}` : "";
     const fingerprint = idempotencyKey
-      ? `${id}:idem:${idempotencyKey}`
-      : `${id}:${String(body.phone || "").replace(/\D/g, "")}:${String(
+      ? `${id}${batchScope}:idem:${idempotencyKey}`
+      : `${id}${batchScope}:${String(body.phone || "").replace(/\D/g, "")}:${String(
           body.customerName || ""
         )
           .trim()
@@ -88,6 +89,12 @@ export async function POST(request, { params }) {
 
     const registration = await createPublicWorkshopRegistration({
       workshopId: id,
+      batchId: body.batchId || null,
+      pricingOptionId: body.pricingOptionId || null,
+      quantity: body.quantity ?? 1,
+      children: body.children ?? null,
+      childName: body.childName || "",
+      childAge: body.childAge ?? null,
       customerName: body.customerName,
       phone: body.phone,
       email: body.email || "",
@@ -97,7 +104,10 @@ export async function POST(request, { params }) {
     });
 
     revalidateTag("workshops", "max");
-    return NextResponse.json({ ok: true, registration }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, registration },
+      { status: registration?.idempotentReplay ? 200 : 201 }
+    );
   } catch (error) {
     const status =
       error?.statusCode ||

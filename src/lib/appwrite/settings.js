@@ -373,7 +373,7 @@ function parseStoredValue(key, rawValue) {
   return rawValue ?? def.defaultValue;
 }
 
-export async function getAllSettings() {
+export async function getAllSettings({ throwOnError = false } = {}) {
   const settings = getDefaultSettings();
 
   try {
@@ -391,19 +391,31 @@ export async function getAllSettings() {
         settings[key] = parseStoredValue(key, row.settingValue);
       }
     }
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     // Graceful fallback to verified defaults if Appwrite is unavailable
   }
 
   return settings;
 }
 
-export async function getPublicSettings() {
-  const all = await getAllSettings();
+export async function getPublicSettings({ throwOnError = false } = {}) {
+  const all = await getAllSettings({ throwOnError });
   const publicOnly = {};
   for (const [key, def] of Object.entries(SETTINGS_DEFINITIONS)) {
     if (def.public) {
       publicOnly[key] = all[key];
+    }
+  }
+  return publicOnly;
+}
+
+export function getDefaultPublicSettings() {
+  const defaults = getDefaultSettings();
+  const publicOnly = {};
+  for (const [key, def] of Object.entries(SETTINGS_DEFINITIONS)) {
+    if (def.public) {
+      publicOnly[key] = defaults[key];
     }
   }
   return publicOnly;

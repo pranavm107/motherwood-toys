@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * MotherWood Toys — Encrypted Appwrite Restore Script
+ * MotherWood Toys — Encrypted Appwrite Staging Restore Script
  *
  * Decrypts an AES-256-GCM backup archive (from local file or Google Drive file ID),
- * verifies manifest & SHA-256 checksums, and restores to a STAGING Appwrite project
- * (refuses production unless explicitly confirmed).
+ * verifies manifest & SHA-256 checksums, and restores ONLY to an explicit STAGING
+ * Appwrite project (unconditionally refuses production projects).
  *
  * Usage:
  *   node scripts/restore-appwrite.mjs --file=./backups/tmp/motherwood-backup-YYYY-MM-DD.enc --dry-run
@@ -36,13 +36,69 @@ const SYSTEM_FIELDS = new Set([
   "$permissions",
 ]);
 
-function parseArgs(argv) {
+const TRANSIENT_NETWORK_CODES = new Set([
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ECONNABORTED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EPIPE",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+
+export function isTransientRestoreError(err) {
+  if (!err || typeof err !== "object") return false;
+  const status = Number(err.code ?? err.status ?? err.response?.status);
+  if (status === 429 || status >= 500) return true;
+  if (status >= 400 && status < 500) return false;
+  const netCode = String(err.code || err.cause?.code || "").toUpperCase();
+  if (TRANSIENT_NETWORK_CODES.has(netCode)) return true;
+  return err.name === "TimeoutError" || err.name === "AbortError";
+}
+
+export async function upsertRowWithRetry(
+  tablesDB,
+  params,
+  {
+    maxAttempts = 3,
+    baseDelayMs = 150,
+    maxDelayMs = 2000,
+    sleepImpl = (ms) => new Promise((r) => setTimeout(r, ms)),
+    randomFn = Math.random,
+  } = {}
+) {
+  let attempt = 0;
+  while (true) {
+    attempt++;
+    try {
+      await tablesDB.upsertRow(params);
+      return { ok: true, attempts: attempt, retried: attempt > 1 };
+    } catch (err) {
+      const transient = isTransientRestoreError(err);
+      if (!transient || attempt >= maxAttempts) {
+        return {
+          ok: false,
+          attempts: attempt,
+          retried: attempt > 1,
+          transient,
+          error: err,
+        };
+      }
+      const exp = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
+      const jitter = Math.floor(exp * 0.25 * randomFn());
+      await sleepImpl(exp + jitter);
+    }
+  }
+}
+
+export function parseArgs(argv) {
   const args = {
     file: "",
     driveFileId: "",
     dryRun: false,
-    allowProduction: false,
-    confirmProjectId: "",
   };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--file" && argv[i + 1]) {
@@ -57,13 +113,28 @@ function parseArgs(argv) {
       args.driveFileId = argv[i].split("=")[1] || "";
     } else if (argv[i] === "--dry-run") {
       args.dryRun = true;
-    } else if (argv[i] === "--allow-production") {
-      args.allowProduction = true;
-    } else if (argv[i].startsWith("--confirm-project-id=")) {
-      args.confirmProjectId = argv[i].split("=")[1] || "";
+    } else if (
+      argv[i] === "--allow-production" ||
+      argv[i].startsWith("--confirm-project-id")
+    ) {
+      throw new Error(
+        "Production restoration override flags are prohibited; restore-appwrite.mjs only supports staging projects."
+      );
     }
   }
   return args;
+}
+
+export function isAppwriteNotFoundError(err) {
+  if (!err || typeof err !== "object") return false;
+  const code = Number(err.code ?? err.status ?? err.response?.status);
+  const type = String(err.type || "").toLowerCase();
+  return (
+    code === 404 ||
+    type === "storage_file_not_found" ||
+    type === "document_not_found" ||
+    type === "row_not_found"
+  );
 }
 
 export function verifyBundleIntegrity(bundle) {
@@ -119,8 +190,10 @@ export async function runRestore({
   driveFileId = "",
   driveClient = null,
   dryRun = false,
-  allowProduction = false,
-  confirmProjectId = "",
+  tablesDBOverride = null,
+  storageOverride = null,
+  env = process.env,
+  retryOptions = {},
 }) {
   if (!file && !driveFileId) {
     throw new Error("Either --file=<path.enc> or --drive-file-id=<id> is required.");
@@ -129,12 +202,12 @@ export async function runRestore({
     throw new Error("Specify only one of --file or --drive-file-id.");
   }
 
-  const key32 = parseEncryptionKey(process.env.BACKUP_ENCRYPTION_KEY);
+  const key32 = parseEncryptionKey(env.BACKUP_ENCRYPTION_KEY);
 
   let envelope;
   let source = "local";
   if (driveFileId) {
-    const { drive } = driveClient || createDriveClient();
+    const { drive } = driveClient || createDriveClient(env);
     const downloaded = await downloadDriveFile(drive, driveFileId);
     envelope = downloaded.buffer;
     source = `google-drive:${driveFileId}`;
@@ -159,51 +232,69 @@ export async function runRestore({
     };
   }
 
-  const targetEndpoint =
-    process.env.RESTORE_APPWRITE_ENDPOINT ||
-    process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT;
-  const targetProjectId = process.env.RESTORE_APPWRITE_PROJECT_ID;
-  const targetApiKey = process.env.RESTORE_APPWRITE_API_KEY;
-  const targetDatabaseId =
-    process.env.RESTORE_APPWRITE_DATABASE_ID ||
-    process.env.APPWRITE_DATABASE_ID;
-  const targetBucketId =
-    process.env.RESTORE_APPWRITE_BUCKET_ID ||
-    process.env.APPWRITE_IMAGES_BUCKET_ID ||
-    "motherwood_media";
-
-  if (!targetEndpoint || !targetProjectId || !targetApiKey || !targetDatabaseId) {
+  const requiredRestoreVars = [
+    "RESTORE_APPWRITE_ENDPOINT",
+    "RESTORE_APPWRITE_PROJECT_ID",
+    "RESTORE_APPWRITE_API_KEY",
+    "RESTORE_APPWRITE_DATABASE_ID",
+    "RESTORE_APPWRITE_BUCKET_ID",
+  ];
+  const missingVars = requiredRestoreVars.filter(
+    (name) => !String(env[name] || "").trim()
+  );
+  if (missingVars.length > 0) {
     throw new Error(
-      "Missing RESTORE_APPWRITE_* staging environment variables."
+      `Missing required staging restore environment variables: ${missingVars.join(", ")}.`
     );
   }
 
-  const prodProjectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID;
-  if (
-    targetProjectId === prodProjectId &&
-    (!allowProduction || confirmProjectId !== prodProjectId)
-  ) {
+  const targetEndpoint = String(env.RESTORE_APPWRITE_ENDPOINT).trim();
+  const targetProjectId = String(env.RESTORE_APPWRITE_PROJECT_ID).trim();
+  const targetApiKey = String(env.RESTORE_APPWRITE_API_KEY).trim();
+  const targetDatabaseId = String(env.RESTORE_APPWRITE_DATABASE_ID).trim();
+  const targetBucketId = String(env.RESTORE_APPWRITE_BUCKET_ID).trim();
+
+  const prodProjectId = String(env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || "").trim();
+  if (prodProjectId && targetProjectId === prodProjectId) {
     throw new Error(
-      "Refusing to restore into the production Appwrite project without --allow-production --confirm-project-id."
+      "Refusing to restore: RESTORE_APPWRITE_PROJECT_ID matches production NEXT_PUBLIC_APPWRITE_PROJECT_ID."
     );
   }
 
-  const client = new Client()
-    .setEndpoint(targetEndpoint)
-    .setProject(targetProjectId)
-    .setKey(targetApiKey);
-  const tablesDB = new TablesDB(client);
-  const storage = new Storage(client);
+  let tablesDB = tablesDBOverride;
+  let storage = storageOverride;
+  if (!tablesDB || !storage) {
+    const client = new Client()
+      .setEndpoint(targetEndpoint)
+      .setProject(targetProjectId)
+      .setKey(targetApiKey);
+    tablesDB = tablesDB || new TablesDB(client);
+    storage = storage || new Storage(client);
+  }
+
+  // Verify staging database and storage bucket exist and are accessible before writing any data.
+  await tablesDB.get({ databaseId: targetDatabaseId });
+  await storage.getBucket({ bucketId: targetBucketId });
 
   let restoredFiles = 0;
+  let skippedFiles = 0;
   for (const f of bundle.files) {
     const permissions = f.$id.startsWith("ref-")
       ? []
       : [Permission.read(Role.any())];
 
+    let fileExists = false;
     try {
       await storage.getFile({ bucketId: targetBucketId, fileId: f.$id });
-    } catch {
+      fileExists = true;
+      skippedFiles++;
+    } catch (err) {
+      if (!isAppwriteNotFoundError(err)) {
+        throw err;
+      }
+    }
+
+    if (!fileExists) {
       const buf = Buffer.from(f.dataBase64, "base64");
       await storage.createFile({
         bucketId: targetBucketId,
@@ -216,19 +307,58 @@ export async function runRestore({
   }
 
   const restoredRows = {};
+  const retriedRows = {};
+  const skippedRows = {};
+  const failedRows = [];
+
   for (const [tableId, rows] of Object.entries(bundle.tables)) {
     let count = 0;
+    let tableRetried = 0;
+    let tableSkipped = 0;
+
     for (const row of rows) {
+      if (!row?.$id) {
+        tableSkipped++;
+        continue;
+      }
       const data = stripSystemFields(row);
-      await tablesDB.upsertRow({
-        databaseId: targetDatabaseId,
-        tableId,
-        rowId: row.$id,
-        data,
-      });
-      count++;
+      const res = await upsertRowWithRetry(
+        tablesDB,
+        {
+          databaseId: targetDatabaseId,
+          tableId,
+          rowId: row.$id,
+          data,
+        },
+        retryOptions
+      );
+
+      if (res.ok) {
+        count++;
+        if (res.retried) tableRetried++;
+      } else {
+        const sanitized = sanitizeError(res.error, {
+          fallbackCategory: res.transient ? "transient_exhausted" : "permanent_error",
+        });
+        failedRows.push({
+          tableId,
+          rowId: row.$id,
+          attempts: res.attempts,
+          transient: res.transient,
+          ...sanitized,
+        });
+        logger.warn("restore.row.failed", {
+          service: "restore",
+          operation: "runRestore",
+          outcome: "row_failed",
+          attempt: res.attempts,
+          ...sanitized,
+        });
+      }
     }
     restoredRows[tableId] = count;
+    retriedRows[tableId] = tableRetried;
+    skippedRows[tableId] = tableSkipped;
   }
 
   return {
@@ -236,7 +366,12 @@ export async function runRestore({
     source,
     targetProjectId,
     restoredFiles,
+    skippedFiles,
     restoredRows,
+    retriedRows,
+    skippedRows,
+    failedRows,
+    partialFailure: failedRows.length > 0,
   };
 }
 
@@ -250,6 +385,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
   runRestore(args)
     .then((res) => {
+      if (res.partialFailure) {
+        logger.error("restore.partial_failure", {
+          service: "restore",
+          operation: args.dryRun ? "appwrite_restore_dry_run" : "appwrite_restore",
+          durationMs: Date.now() - startedAt,
+          recordCount: res.failedRows?.length || 0,
+          outcome: "partial_failure",
+        });
+        process.exitCode = 1;
+        return;
+      }
       logger.info("restore.completed", {
         service: "restore",
         operation: args.dryRun ? "appwrite_restore_dry_run" : "appwrite_restore",

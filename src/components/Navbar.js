@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { MessageCircle, Menu, X, Download } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { trackWhatsAppEnquiry } from "@/lib/whatsapp";
@@ -109,7 +109,7 @@ export default function Navbar() {
       {/* Mobile Navigation Drawer */}
       <AnimatePresence>
         {menuOpen && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -155,7 +155,7 @@ export default function Navbar() {
                 </a>
               </div>
             </nav>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </header>

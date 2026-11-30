@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
-import { deleteMediaFile, getMediaFile } from "@/lib/appwrite/storage";
+import {
+  buildSafeMediaResponseHeaders,
+  deleteMediaFile,
+  getMediaFile,
+  isValidStorageId,
+} from "@/lib/appwrite/storage";
 
 export async function GET(request, { params }) {
   const auth = await requireAdmin(request);
@@ -10,15 +15,18 @@ export async function GET(request, { params }) {
 
   try {
     const { fileId } = await params;
+    if (!isValidStorageId(fileId)) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid file identifier." },
+        { status: 400 }
+      );
+    }
+
     const { metadata, content } = await getMediaFile(fileId);
 
     return new NextResponse(content, {
       status: 200,
-      headers: {
-        "Content-Type": metadata.mimeType || "application/octet-stream",
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers: buildSafeMediaResponseHeaders(metadata?.mimeType),
     });
   } catch (error) {
     const status = error?.code === 404 ? 404 : 400;
@@ -37,6 +45,13 @@ export async function DELETE(request, { params }) {
 
   try {
     const { fileId } = await params;
+    if (!isValidStorageId(fileId)) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid file identifier." },
+        { status: 400 }
+      );
+    }
+
     const result = await deleteMediaFile(fileId);
     return NextResponse.json({ ok: true, ...result }, { status: 200 });
   } catch (error) {

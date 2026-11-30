@@ -8,10 +8,12 @@ import { INSTAGRAM_FEED } from "@/data/instagram";
 import { SITE_CONFIG } from "@/config/site";
 import { FadeIn } from "@/components/MotionPrimitives";
 
-export default function InstagramSection() {
-  const [livePosts, setLivePosts] = useState([]);
+export default function InstagramSection({ initialPosts = null }) {
+  const hasInitialPosts = Array.isArray(initialPosts);
+  const [livePosts, setLivePosts] = useState(hasInitialPosts ? initialPosts : []);
 
   useEffect(() => {
+    if (hasInitialPosts) return undefined;
     let active = true;
     fetch("/api/instagram")
       .then((res) => res.json())
@@ -27,7 +29,7 @@ export default function InstagramSection() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hasInitialPosts]);
 
   const cards =
     livePosts.length > 0

@@ -1,7 +1,12 @@
 import { ID, Query } from "node-appwrite";
 import { appwriteConfig } from "./config.js";
 import { getAppwriteServer } from "./server.js";
-import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.js";
+import {
+  deleteMediaFile,
+  getPublicMediaUrl,
+  isValidStorageId,
+  uploadMediaFile,
+} from "./storage.js";
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
 
@@ -137,32 +142,54 @@ export async function listAdminInstagramPosts({
   sort = "displayOrder",
   page = 1,
   limit = 12,
+  cursor = "",
+  tablesDBOverride = null,
 } = {}) {
-  const { tablesDB } = getAppwriteServer();
+  if (cursor && !isValidStorageId(cursor)) {
+    const err = new Error("Invalid pagination cursor.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
   const safeLimit = Math.min(Math.max(Number(limit) || 12, 1), 50);
   const safePage = clampPage(page, 1);
 
-  const orderQuery =
+  const orderQueries =
     sort === "newest"
-      ? Query.orderDesc("$createdAt")
-      : Query.orderAsc("displayOrder");
+      ? [Query.orderDesc("$createdAt"), Query.orderDesc("$id")]
+      : [Query.orderAsc("displayOrder"), Query.orderAsc("$id")];
 
-  const res = await withReadTimeout(
-    () =>
-      tablesDB.listRows({
-        databaseId: appwriteConfig.databaseId,
-        tableId: appwriteConfig.instagramPostsTableId,
-        queries: [orderQuery, Query.limit(100)],
-        total: true,
-      }),
-    {
-      timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
-      operation: "listAdminInstagramPosts.listRows",
+  const allRows = [];
+  let currentCursor = cursor || null;
+
+  while (true) {
+    const queries = [...orderQueries, Query.limit(100)];
+    if (currentCursor) {
+      queries.push(Query.cursorAfter(currentCursor));
     }
-  );
 
-  const allRows = res.rows || [];
-  const totalPosts = res.total || allRows.length;
+    const res = await withReadTimeout(
+      () =>
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.instagramPostsTableId,
+          queries,
+          total: false,
+        }),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.adminRead,
+        operation: "listAdminInstagramPosts.listRows",
+      }
+    );
+
+    const batch = res.rows || [];
+    allRows.push(...batch);
+    if (batch.length < 100) break;
+    currentCursor = batch[batch.length - 1].$id;
+  }
+
+  const totalPosts = allRows.length;
   const publishedPosts = allRows.filter((r) => Boolean(r.published)).length;
   const draftPosts = Math.max(0, totalPosts - publishedPosts);
   const imagePosts = allRows.filter((r) => r.contentType !== "REEL").length;

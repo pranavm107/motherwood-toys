@@ -1,0 +1,718 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T08:04:42.682Z",
+  "targetBaseUrl": "https://motherwood-toys.vercel.app",
+  "isLocalTarget": false,
+  "iterationsPerEndpoint": 5,
+  "timeoutMs": 10000,
+  "method": "GET",
+  "executionMode": "sequential",
+  "note": "Initial requests are labeled as initial observations, not guaranteed cold-cache measurements. Warm Edge/cache responses do not measure direct Appwrite database latency.",
+  "overallOutcome": "FAIL",
+  "endpoints": [
+    {
+      "id": "public_home",
+      "kind": "public",
+      "path": "/",
+      "expectedStatus": 200,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 435.57,
+        "payloadBytes": 151136,
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "190",
+        "xVercelCache": "STALE"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 81.99,
+          "payloadBytes": 151136,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "190",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 88.5,
+          "payloadBytes": 151136,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "190",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 94.63,
+          "payloadBytes": 151136,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "190",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 91.08,
+          "payloadBytes": 151136,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "190",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 73.68,
+          "payloadBytes": 151136,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "190",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 73.68,
+        "maxMs": 94.63,
+        "avgMs": 85.98,
+        "p50Ms": 88.5,
+        "p95Ms": 94.63
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "190",
+        "xVercelCache": "STALE"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "NOT APPLICABLE",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_product_detail",
+      "kind": "public",
+      "path": "/products/koala-swing",
+      "expectedStatus": 200,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 574.1,
+        "payloadBytes": 76952,
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "0",
+        "xVercelCache": "PRERENDER"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 85.5,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 67.07,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 74.08,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 67.41,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 79.66,
+          "payloadBytes": 76952,
+          "cacheControl": "public, max-age=0, must-revalidate",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 67.07,
+        "maxMs": 85.5,
+        "avgMs": 74.74,
+        "p50Ms": 74.08,
+        "p95Ms": 85.5
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, must-revalidate",
+        "age": "0",
+        "xVercelCache": "HIT"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "NOT APPLICABLE",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_health_appwrite",
+      "kind": "public",
+      "path": "/api/health/appwrite",
+      "expectedStatus": 200,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 1392.19,
+        "payloadBytes": 32,
+        "cacheControl": "public, max-age=0",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 81.39,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 72.85,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 73.15,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 75.7,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 72.65,
+          "payloadBytes": 32,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 72.65,
+        "maxMs": 81.39,
+        "avgMs": 75.15,
+        "p50Ms": 73.15,
+        "p95Ms": 81.39
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0",
+        "age": "1",
+        "xVercelCache": "HIT"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "FAIL",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "FAIL",
+      "error": null
+    },
+    {
+      "id": "public_workshops",
+      "kind": "public",
+      "path": "/api/workshops",
+      "expectedStatus": 200,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 546.69,
+        "payloadBytes": 26,
+        "cacheControl": "public, max-age=0",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 64.8,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 263.82,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 72.17,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 89.66,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 69.72,
+          "payloadBytes": 26,
+          "cacheControl": "public, max-age=0",
+          "age": "1",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 64.8,
+        "maxMs": 263.82,
+        "avgMs": 112.03,
+        "p50Ms": 72.17,
+        "p95Ms": 263.82
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0",
+        "age": "1",
+        "xVercelCache": "HIT"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "FAIL",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "FAIL",
+      "error": null
+    },
+    {
+      "id": "public_instagram",
+      "kind": "public",
+      "path": "/api/instagram",
+      "expectedStatus": 200,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 72.89,
+        "payloadBytes": 22,
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "193",
+        "xVercelCache": "STALE"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 210.18,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "194",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 78.97,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "194",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 76.1,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "194",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 67.73,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "194",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 80.58,
+          "payloadBytes": 22,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "194",
+          "xVercelCache": "STALE",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 67.73,
+        "maxMs": 210.18,
+        "avgMs": 102.71,
+        "p50Ms": 78.97,
+        "p95Ms": 210.18
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "194",
+        "xVercelCache": "STALE"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "public_settings",
+      "kind": "public",
+      "path": "/api/settings",
+      "expectedStatus": 200,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 200,
+        "durationMs": 583.64,
+        "payloadBytes": 1837,
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "0",
+        "xVercelCache": "PRERENDER"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 200,
+          "durationMs": 74.85,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 2,
+          "status": 200,
+          "durationMs": 73.79,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 3,
+          "status": 200,
+          "durationMs": 65.92,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 4,
+          "status": 200,
+          "durationMs": 82.08,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        },
+        {
+          "iteration": 5,
+          "status": 200,
+          "durationMs": 86.77,
+          "payloadBytes": 1837,
+          "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+          "age": "0",
+          "xVercelCache": "HIT",
+          "requestIdPresent": false
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 65.92,
+        "maxMs": 86.77,
+        "avgMs": 76.68,
+        "p50Ms": 74.85,
+        "p95Ms": 86.77
+      },
+      "cacheHeaders": {
+        "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+        "age": "0",
+        "xVercelCache": "HIT"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "NOT APPLICABLE",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "admin_overview_unauth",
+      "kind": "admin",
+      "path": "/api/admin/overview",
+      "expectedStatus": 401,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 401,
+        "durationMs": 330.2,
+        "payloadBytes": 47,
+        "cacheControl": "private, no-store",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 401,
+          "durationMs": 312.38,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 2,
+          "status": 401,
+          "durationMs": 280.79,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 3,
+          "status": 401,
+          "durationMs": 283.8,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 4,
+          "status": 401,
+          "durationMs": 270.92,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 5,
+          "status": 401,
+          "durationMs": 275.66,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 270.92,
+        "maxMs": 312.38,
+        "avgMs": 284.71,
+        "p50Ms": 280.79,
+        "p95Ms": 312.38
+      },
+      "cacheHeaders": {
+        "cacheControl": "private, no-store",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "PASS",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    },
+    {
+      "id": "admin_enquiries_unauth",
+      "kind": "admin",
+      "path": "/api/admin/enquiries",
+      "expectedStatus": 401,
+      "initialObservation": {
+        "label": "initial_observation_not_guaranteed_cold_cache",
+        "status": 401,
+        "durationMs": 406.35,
+        "payloadBytes": 47,
+        "cacheControl": "private, no-store",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "warmRuns": [
+        {
+          "iteration": 1,
+          "status": 401,
+          "durationMs": 312.21,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 2,
+          "status": 401,
+          "durationMs": 404,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 3,
+          "status": 401,
+          "durationMs": 308.63,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 4,
+          "status": 401,
+          "durationMs": 313.72,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        },
+        {
+          "iteration": 5,
+          "status": 401,
+          "durationMs": 399.23,
+          "payloadBytes": 47,
+          "cacheControl": "private, no-store",
+          "age": "0",
+          "xVercelCache": "MISS",
+          "requestIdPresent": true
+        }
+      ],
+      "latencyStats": {
+        "sampleCount": 5,
+        "minMs": 308.63,
+        "maxMs": 404,
+        "avgMs": 347.56,
+        "p50Ms": 313.72,
+        "p95Ms": 404
+      },
+      "cacheHeaders": {
+        "cacheControl": "private, no-store",
+        "age": "0",
+        "xVercelCache": "MISS"
+      },
+      "checks": {
+        "statusCheck": "PASS",
+        "cacheControlCheck": "PASS",
+        "requestIdCheck": "PASS",
+        "consistencyCheck": "PASS"
+      },
+      "outcome": "PASS",
+      "error": null
+    }
+  ]
+}

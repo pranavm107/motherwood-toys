@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { listPublicInstagramPosts } from "./instagram.js";
 import { getPublishedProductBySlug } from "./products.js";
-import { listPublicWorkshops } from "./workshops.js";
+import { getPublicWorkshopBySlug, listPublicWorkshops } from "./workshops.js";
 import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
 
 /**
@@ -52,6 +52,24 @@ export async function getCachedPublicWorkshops() {
     {
       timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
       operation: "cachedPublic.workshops",
+    }
+  );
+}
+
+/**
+ * Short-lived (30s) cached published workshop lookup for /api/workshops/[id].
+ * Throws on Appwrite errors or timeouts so transient failures are never cached.
+ */
+export async function getCachedPublicWorkshopBySlug(slug) {
+  "use cache";
+  const normalizedSlug = String(slug || "").trim();
+  cacheTag("workshops", `workshop-${normalizedSlug}`);
+  cacheLife({ stale: 30, revalidate: 30, expire: 60 });
+  return withReadTimeout(
+    () => getPublicWorkshopBySlug(normalizedSlug, { throwOnError: true }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
+      operation: "cachedPublic.workshopBySlug",
     }
   );
 }

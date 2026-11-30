@@ -1,0 +1,2856 @@
+{
+  "exportedAt": "2026-11-30T13:44:51.766Z",
+  "databaseId": "motherwood-database-staging",
+  "projectId": "motherwood-toys-staging",
+  "tables": [
+    {
+      "$id": "products",
+      "$createdAt": "2026-11-29T10:58:00.939+00:00",
+      "$updatedAt": "2026-11-29T10:58:00.939+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Products",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "Name",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:01.436+00:00",
+          "$updatedAt": "2026-11-29T10:58:01.640+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "slug",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:02.940+00:00",
+          "$updatedAt": "2026-11-29T10:58:04.042+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "productcode",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:04.339+00:00",
+          "$updatedAt": "2026-11-29T10:58:04.475+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "category",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:04.688+00:00",
+          "$updatedAt": "2026-11-29T10:58:04.848+00:00",
+          "size": 80,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "price",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:08.113+00:00",
+          "$updatedAt": "2026-11-29T10:58:08.306+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "shortDescription",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:08.524+00:00",
+          "$updatedAt": "2026-11-29T10:58:08.668+00:00",
+          "size": 300,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "description",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:08.840+00:00",
+          "$updatedAt": "2026-11-29T10:58:09.040+00:00",
+          "size": 255,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "material",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:09.175+00:00",
+          "$updatedAt": "2026-11-29T10:58:09.320+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "dimensions",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:12.588+00:00",
+          "$updatedAt": "2026-11-29T10:58:12.737+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "ageRecommendation",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:13.019+00:00",
+          "$updatedAt": "2026-11-29T10:58:13.343+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "featured",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:16.464+00:00",
+          "$updatedAt": "2026-11-29T10:58:16.609+00:00",
+          "default": null
+        },
+        {
+          "key": "published",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:19.899+00:00",
+          "$updatedAt": "2026-11-29T10:58:20.126+00:00",
+          "default": null
+        },
+        {
+          "key": "displayOrder",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:23.470+00:00",
+          "$updatedAt": "2026-11-29T10:58:23.613+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_1_slug_unique",
+          "$createdAt": "2026-11-29T10:58:26.868+00:00",
+          "$updatedAt": "2026-11-29T10:58:26.961+00:00",
+          "key": "slug_unique",
+          "description": "",
+          "type": "unique",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "slug"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_1_product_code_unique",
+          "$createdAt": "2026-11-29T10:58:27.144+00:00",
+          "$updatedAt": "2026-11-29T10:58:27.301+00:00",
+          "key": "product_code_unique",
+          "description": "",
+          "type": "unique",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "productcode"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_1_published_order",
+          "$createdAt": "2026-11-29T10:58:27.476+00:00",
+          "$updatedAt": "2026-11-29T10:58:27.568+00:00",
+          "key": "published_order",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "published",
+            "displayOrder"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_1_category_lookup",
+          "$createdAt": "2026-11-29T10:58:27.762+00:00",
+          "$updatedAt": "2026-11-29T10:58:27.852+00:00",
+          "key": "category_lookup",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "category"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_1_idx_products_slug_pub",
+          "$createdAt": "2026-11-29T10:58:28.029+00:00",
+          "$updatedAt": "2026-11-29T10:58:28.116+00:00",
+          "key": "idx_products_slug_pub",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "slug",
+            "published"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 6635
+    },
+    {
+      "$id": "product_images",
+      "$createdAt": "2026-11-29T10:58:28.321+00:00",
+      "$updatedAt": "2026-11-29T10:58:28.321+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Product Images",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "productId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:28.709+00:00",
+          "$updatedAt": "2026-11-29T10:58:28.868+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "fileId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:32.112+00:00",
+          "$updatedAt": "2026-11-29T10:58:32.258+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "imageType",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:35.533+00:00",
+          "$updatedAt": "2026-11-29T10:58:35.673+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "altText",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:38.922+00:00",
+          "$updatedAt": "2026-11-29T10:58:39.129+00:00",
+          "size": 200,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "displayOrder",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:42.358+00:00",
+          "$updatedAt": "2026-11-29T10:58:42.506+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_2_product_lookup",
+          "$createdAt": "2026-11-29T10:58:45.765+00:00",
+          "$updatedAt": "2026-11-29T10:58:45.851+00:00",
+          "key": "product_lookup",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "productId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_2_file_unique",
+          "$createdAt": "2026-11-29T10:58:46.013+00:00",
+          "$updatedAt": "2026-11-29T10:58:46.097+00:00",
+          "key": "file_unique",
+          "description": "",
+          "type": "unique",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "fileId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_2_product_image_order",
+          "$createdAt": "2026-11-29T10:58:46.260+00:00",
+          "$updatedAt": "2026-11-29T10:58:46.341+00:00",
+          "key": "product_image_order",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "productId",
+            "displayOrder"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 2599
+    },
+    {
+      "$id": "enquiries",
+      "$createdAt": "2026-11-29T10:58:46.545+00:00",
+      "$updatedAt": "2026-11-29T10:58:46.545+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Enquiries",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "enquiryType",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:46.922+00:00",
+          "$updatedAt": "2026-11-29T10:58:47.073+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "customerName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:47.215+00:00",
+          "$updatedAt": "2026-11-29T10:58:47.349+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "phone",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:50.593+00:00",
+          "$updatedAt": "2026-11-29T10:58:50.737+00:00",
+          "size": 20,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "email",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:53.990+00:00",
+          "$updatedAt": "2026-11-29T10:58:54.128+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "message",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:58:57.372+00:00",
+          "$updatedAt": "2026-11-29T10:58:57.586+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "productId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:00.823+00:00",
+          "$updatedAt": "2026-11-29T10:59:00.984+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "budget",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:04.327+00:00",
+          "$updatedAt": "2026-11-29T10:59:04.625+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "referenceFileId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:04.830+00:00",
+          "$updatedAt": "2026-11-29T10:59:04.972+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "status",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:05.115+00:00",
+          "$updatedAt": "2026-11-29T10:59:05.251+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "source",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:08.497+00:00",
+          "$updatedAt": "2026-11-29T10:59:08.648+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_3_enquiry_status",
+          "$createdAt": "2026-11-29T10:59:11.866+00:00",
+          "$updatedAt": "2026-11-29T10:59:11.946+00:00",
+          "key": "enquiry_status",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "status"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_3_enquiry_type",
+          "$createdAt": "2026-11-29T10:59:12.096+00:00",
+          "$updatedAt": "2026-11-29T10:59:12.182+00:00",
+          "key": "enquiry_type",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "enquiryType"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_3_enquiry_created",
+          "$createdAt": "2026-11-29T10:59:12.391+00:00",
+          "$updatedAt": "2026-11-29T10:59:12.472+00:00",
+          "key": "enquiry_created",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "$createdAt"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_3_enquiry_phone",
+          "$createdAt": "2026-11-29T10:59:12.680+00:00",
+          "$updatedAt": "2026-11-29T10:59:12.780+00:00",
+          "key": "enquiry_phone",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "phone"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_3_idx_enq_status_created",
+          "$createdAt": "2026-11-29T10:59:12.942+00:00",
+          "$updatedAt": "2026-11-29T10:59:13.157+00:00",
+          "key": "idx_enq_status_created",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "status",
+            "$createdAt"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "desc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 3616
+    },
+    {
+      "$id": "workshops",
+      "$createdAt": "2026-11-29T10:59:16.403+00:00",
+      "$updatedAt": "2026-11-29T10:59:16.403+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Workshops",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "title",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:16.715+00:00",
+          "$updatedAt": "2026-11-29T10:59:16.861+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "slug",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:20.091+00:00",
+          "$updatedAt": "2026-11-29T10:59:20.239+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "description",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:23.491+00:00",
+          "$updatedAt": "2026-11-29T10:59:23.674+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "location",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:26.954+00:00",
+          "$updatedAt": "2026-11-29T10:59:27.091+00:00",
+          "size": 255,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "eventDate",
+          "description": "",
+          "type": "datetime",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:30.373+00:00",
+          "$updatedAt": "2026-11-29T10:59:30.583+00:00",
+          "format": "",
+          "default": null
+        },
+        {
+          "key": "startTime",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:33.829+00:00",
+          "$updatedAt": "2026-11-29T10:59:34.015+00:00",
+          "size": 10,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "endTime",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:37.329+00:00",
+          "$updatedAt": "2026-11-29T10:59:37.478+00:00",
+          "size": 10,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "price",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:40.713+00:00",
+          "$updatedAt": "2026-11-29T10:59:40.915+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "capacity",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:44.217+00:00",
+          "$updatedAt": "2026-11-29T10:59:44.361+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "published",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:47.587+00:00",
+          "$updatedAt": "2026-11-29T10:59:47.734+00:00",
+          "default": null
+        },
+        {
+          "key": "imageFileId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:50.960+00:00",
+          "$updatedAt": "2026-11-29T10:59:51.091+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "seatsBooked",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:54.444+00:00",
+          "$updatedAt": "2026-11-29T10:59:54.609+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "shortDescription",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:38:56.827+00:00",
+          "$updatedAt": "2026-11-30T13:38:57.027+00:00",
+          "size": 300,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "category",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:38:57.231+00:00",
+          "$updatedAt": "2026-11-30T13:38:57.433+00:00",
+          "size": 80,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "venueName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:38:59.695+00:00",
+          "$updatedAt": "2026-11-30T13:38:59.859+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "fullAddress",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:02.148+00:00",
+          "$updatedAt": "2026-11-30T13:39:02.436+00:00",
+          "size": 500,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "city",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:04.675+00:00",
+          "$updatedAt": "2026-11-30T13:39:04.844+00:00",
+          "size": 80,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "state",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:07.092+00:00",
+          "$updatedAt": "2026-11-30T13:39:07.253+00:00",
+          "size": 80,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "googleMapsUrl",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:09.504+00:00",
+          "$updatedAt": "2026-11-30T13:39:09.687+00:00",
+          "size": 500,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "venueContactPerson",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:11.905+00:00",
+          "$updatedAt": "2026-11-30T13:39:12.074+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "registrationOpenAt",
+          "description": "",
+          "type": "datetime",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:14.286+00:00",
+          "$updatedAt": "2026-11-30T13:39:14.451+00:00",
+          "format": "",
+          "default": null
+        },
+        {
+          "key": "registrationCloseAt",
+          "description": "",
+          "type": "datetime",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:16.686+00:00",
+          "$updatedAt": "2026-11-30T13:39:16.873+00:00",
+          "format": "",
+          "default": null
+        },
+        {
+          "key": "activitiesIncluded",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:19.089+00:00",
+          "$updatedAt": "2026-11-30T13:39:19.269+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "toolsAndMaterials",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:21.528+00:00",
+          "$updatedAt": "2026-11-30T13:39:21.711+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "takeHomeProject",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:23.946+00:00",
+          "$updatedAt": "2026-11-30T13:39:24.126+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "safetyInformation",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:39:26.368+00:00",
+          "$updatedAt": "2026-11-30T13:39:26.562+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "refreshmentsIncluded",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:12.200+00:00",
+          "$updatedAt": "2026-11-30T13:42:12.471+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "parentInstructions",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:12.714+00:00",
+          "$updatedAt": "2026-11-30T13:42:12.958+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "itemsToBring",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:15.223+00:00",
+          "$updatedAt": "2026-11-30T13:42:15.495+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "status",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:17.693+00:00",
+          "$updatedAt": "2026-11-30T13:42:17.863+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "isFeatured",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:20.127+00:00",
+          "$updatedAt": "2026-11-30T13:42:20.296+00:00",
+          "default": false
+        },
+        {
+          "key": "showRegistrationButton",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:22.525+00:00",
+          "$updatedAt": "2026-11-30T13:42:22.730+00:00",
+          "default": true
+        },
+        {
+          "key": "displayOnHomepage",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:24.943+00:00",
+          "$updatedAt": "2026-11-30T13:42:25.131+00:00",
+          "default": false
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_4_workshop_slug_unique",
+          "$createdAt": "2026-11-29T10:59:57.827+00:00",
+          "$updatedAt": "2026-11-29T10:59:57.908+00:00",
+          "key": "workshop_slug_unique",
+          "description": "",
+          "type": "unique",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "slug"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_4_workshop_published_date",
+          "$createdAt": "2026-11-29T10:59:58.076+00:00",
+          "$updatedAt": "2026-11-29T10:59:58.163+00:00",
+          "key": "workshop_published_date",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "published",
+            "eventDate"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_4_workshop_location",
+          "$createdAt": "2026-11-29T10:59:58.334+00:00",
+          "$updatedAt": "2026-11-29T10:59:58.470+00:00",
+          "key": "workshop_location",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "location"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_4_idx_ws_status_date",
+          "$createdAt": "2026-11-30T13:42:27.593+00:00",
+          "$updatedAt": "2026-11-30T13:42:27.706+00:00",
+          "key": "idx_ws_status_date",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "status",
+            "eventDate"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_4_idx_ws_featured",
+          "$createdAt": "2026-11-30T13:42:27.899+00:00",
+          "$updatedAt": "2026-11-30T13:42:28.010+00:00",
+          "key": "idx_ws_featured",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "isFeatured",
+            "published"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_4_idx_ws_homepage",
+          "$createdAt": "2026-11-30T13:42:28.192+00:00",
+          "$updatedAt": "2026-11-30T13:42:28.287+00:00",
+          "key": "idx_ws_homepage",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "displayOnHomepage",
+            "published"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_4_idx_ws_category",
+          "$createdAt": "2026-11-30T13:42:28.478+00:00",
+          "$updatedAt": "2026-11-30T13:42:28.577+00:00",
+          "key": "idx_ws_category",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "category"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 11474
+    },
+    {
+      "$id": "workshop_registrations",
+      "$createdAt": "2026-11-29T10:59:58.661+00:00",
+      "$updatedAt": "2026-11-29T10:59:58.661+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Workshop Registrations",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "workshopId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T10:59:58.921+00:00",
+          "$updatedAt": "2026-11-29T10:59:59.056+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "customerName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:02.382+00:00",
+          "$updatedAt": "2026-11-29T11:00:02.672+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "phone",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:05.897+00:00",
+          "$updatedAt": "2026-11-29T11:00:06.083+00:00",
+          "size": 20,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "email",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:09.328+00:00",
+          "$updatedAt": "2026-11-29T11:00:09.514+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "numberOfParticipants",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:12.751+00:00",
+          "$updatedAt": "2026-11-29T11:00:12.917+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "message",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:16.169+00:00",
+          "$updatedAt": "2026-11-29T11:00:16.358+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "status",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:19.625+00:00",
+          "$updatedAt": "2026-11-29T11:00:19.770+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "batchId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:28.861+00:00",
+          "$updatedAt": "2026-11-30T13:42:29.051+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "childCount",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:31.249+00:00",
+          "$updatedAt": "2026-11-30T13:42:31.435+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "adultCount",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:33.685+00:00",
+          "$updatedAt": "2026-11-30T13:42:33.868+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "totalParticipants",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:36.081+00:00",
+          "$updatedAt": "2026-11-30T13:42:36.267+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "seatsConsumed",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:38.520+00:00",
+          "$updatedAt": "2026-11-30T13:42:38.767+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "pricingOptionId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:41.003+00:00",
+          "$updatedAt": "2026-11-30T13:42:41.187+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "pricingTypeSnapshot",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:43.459+00:00",
+          "$updatedAt": "2026-11-30T13:42:43.722+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "pricingLabel",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:45.920+00:00",
+          "$updatedAt": "2026-11-30T13:42:46.160+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "baseAmountSnapshot",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:48.373+00:00",
+          "$updatedAt": "2026-11-30T13:42:48.563+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "discountAmountSnapshot",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:50.819+00:00",
+          "$updatedAt": "2026-11-30T13:42:50.997+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "finalAmountSnapshot",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:53.386+00:00",
+          "$updatedAt": "2026-11-30T13:42:53.605+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "currency",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:55.806+00:00",
+          "$updatedAt": "2026-11-30T13:42:56.041+00:00",
+          "size": 10,
+          "default": "INR",
+          "encrypt": false
+        },
+        {
+          "key": "childName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:42:58.205+00:00",
+          "$updatedAt": "2026-11-30T13:42:58.440+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "childAge",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:00.667+00:00",
+          "$updatedAt": "2026-11-30T13:43:00.897+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "participantsSnapshot",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:03.141+00:00",
+          "$updatedAt": "2026-11-30T13:43:03.394+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "requestFingerprint",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:05.604+00:00",
+          "$updatedAt": "2026-11-30T13:43:05.830+00:00",
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_5_registration_workshop",
+          "$createdAt": "2026-11-29T11:00:23.020+00:00",
+          "$updatedAt": "2026-11-29T11:00:23.436+00:00",
+          "key": "registration_workshop",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_5_registration_phone",
+          "$createdAt": "2026-11-29T11:00:26.435+00:00",
+          "$updatedAt": "2026-11-29T11:00:26.580+00:00",
+          "key": "registration_phone",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "phone"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_5_registration_status",
+          "$createdAt": "2026-11-29T11:00:26.737+00:00",
+          "$updatedAt": "2026-11-29T11:00:26.879+00:00",
+          "key": "registration_status",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "status"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_5_registration_created",
+          "$createdAt": "2026-11-29T11:00:27.062+00:00",
+          "$updatedAt": "2026-11-29T11:00:27.151+00:00",
+          "key": "registration_created",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "$createdAt"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_5_idx_wreg_ws_status",
+          "$createdAt": "2026-11-29T11:00:27.355+00:00",
+          "$updatedAt": "2026-11-29T11:00:27.442+00:00",
+          "key": "idx_wreg_ws_status",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "status"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_5_idx_wreg_batch",
+          "$createdAt": "2026-11-30T13:43:08.123+00:00",
+          "$updatedAt": "2026-11-30T13:43:08.267+00:00",
+          "key": "idx_wreg_batch",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "batchId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_5_idx_wreg_ws_batch",
+          "$createdAt": "2026-11-30T13:43:08.440+00:00",
+          "$updatedAt": "2026-11-30T13:43:08.534+00:00",
+          "key": "idx_wreg_ws_batch",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "batchId"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 4807
+    },
+    {
+      "$id": "instagram_posts",
+      "$createdAt": "2026-11-29T11:00:27.593+00:00",
+      "$updatedAt": "2026-11-29T11:00:27.593+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Instagram Posts",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "postUrl",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:27.886+00:00",
+          "$updatedAt": "2026-11-29T11:00:28.080+00:00",
+          "size": 500,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "imageFileId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:31.254+00:00",
+          "$updatedAt": "2026-11-29T11:00:31.409+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "caption",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:34.670+00:00",
+          "$updatedAt": "2026-11-29T11:00:34.839+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "contentType",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:38.030+00:00",
+          "$updatedAt": "2026-11-29T11:00:38.200+00:00",
+          "size": 20,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "displayOrder",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:41.431+00:00",
+          "$updatedAt": "2026-11-29T11:00:41.630+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "published",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:44.864+00:00",
+          "$updatedAt": "2026-11-29T11:00:45.051+00:00",
+          "default": null
+        },
+        {
+          "key": "featured",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:48.350+00:00",
+          "$updatedAt": "2026-11-29T11:00:48.499+00:00",
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_6_instagram_published_order",
+          "$createdAt": "2026-11-29T11:00:48.640+00:00",
+          "$updatedAt": "2026-11-29T11:00:48.728+00:00",
+          "key": "instagram_published_order",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "published",
+            "displayOrder"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_6_instagram_featured",
+          "$createdAt": "2026-11-29T11:00:48.995+00:00",
+          "$updatedAt": "2026-11-29T11:00:49.091+00:00",
+          "key": "instagram_featured",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "featured"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_6_instagram_content_type",
+          "$createdAt": "2026-11-29T11:00:49.259+00:00",
+          "$updatedAt": "2026-11-29T11:00:49.347+00:00",
+          "key": "instagram_content_type",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "contentType"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 3581
+    },
+    {
+      "$id": "site_settings",
+      "$createdAt": "2026-11-29T11:00:49.500+00:00",
+      "$updatedAt": "2026-11-29T11:00:49.500+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Site Settings",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "settingKey",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:50.003+00:00",
+          "$updatedAt": "2026-11-29T11:00:50.210+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "settingValue",
+          "description": "",
+          "type": "text",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:53.473+00:00",
+          "$updatedAt": "2026-11-29T11:00:53.618+00:00",
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "description",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:56.871+00:00",
+          "$updatedAt": "2026-11-29T11:00:57.022+00:00",
+          "size": 255,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_7_setting_key_unique",
+          "$createdAt": "2026-11-29T11:00:57.237+00:00",
+          "$updatedAt": "2026-11-29T11:00:57.318+00:00",
+          "key": "setting_key_unique",
+          "description": "",
+          "type": "unique",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "settingKey"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 2509
+    },
+    {
+      "$id": "enquiry_notes",
+      "$createdAt": "2026-11-29T11:00:57.474+00:00",
+      "$updatedAt": "2026-11-29T11:00:57.474+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Enquiry Notes",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "enquiryId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:00:57.773+00:00",
+          "$updatedAt": "2026-11-29T11:00:57.934+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "authorId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:01:01.184+00:00",
+          "$updatedAt": "2026-11-29T11:01:01.402+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "authorName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:01:01.562+00:00",
+          "$updatedAt": "2026-11-29T11:01:01.719+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "note",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-29T11:01:04.968+00:00",
+          "$updatedAt": "2026-11-29T11:01:05.124+00:00",
+          "size": 2000,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_8_idx_enquiryId",
+          "$createdAt": "2026-11-29T11:01:08.347+00:00",
+          "$updatedAt": "2026-11-29T11:01:08.449+00:00",
+          "key": "idx_enquiryId",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "enquiryId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_8_idx_authorId",
+          "$createdAt": "2026-11-29T11:01:08.621+00:00",
+          "$updatedAt": "2026-11-29T11:01:08.711+00:00",
+          "key": "idx_authorId",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "authorId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_8_idx_notes_enq_created",
+          "$createdAt": "2026-11-29T11:01:08.856+00:00",
+          "$updatedAt": "2026-11-29T11:01:08.941+00:00",
+          "key": "idx_notes_enq_created",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "enquiryId",
+            "$createdAt"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 10272
+    },
+    {
+      "$id": "workshop_batches",
+      "$createdAt": "2026-11-30T13:43:08.684+00:00",
+      "$updatedAt": "2026-11-30T13:43:08.684+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Workshop Batches",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "workshopId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:09.098+00:00",
+          "$updatedAt": "2026-11-30T13:43:09.256+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "batchName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:11.501+00:00",
+          "$updatedAt": "2026-11-30T13:43:11.651+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "eventDate",
+          "description": "",
+          "type": "datetime",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:13.927+00:00",
+          "$updatedAt": "2026-11-30T13:43:14.229+00:00",
+          "format": "",
+          "default": null
+        },
+        {
+          "key": "startTime",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:14.426+00:00",
+          "$updatedAt": "2026-11-30T13:43:14.637+00:00",
+          "size": 10,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "endTime",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:16.847+00:00",
+          "$updatedAt": "2026-11-30T13:43:16.998+00:00",
+          "size": 10,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "minimumAge",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:19.234+00:00",
+          "$updatedAt": "2026-11-30T13:43:19.419+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "maximumAge",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:21.743+00:00",
+          "$updatedAt": "2026-11-30T13:43:21.917+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "parentParticipation",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:24.212+00:00",
+          "$updatedAt": "2026-11-30T13:43:24.451+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "projectActivity",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:26.696+00:00",
+          "$updatedAt": "2026-11-30T13:43:26.850+00:00",
+          "size": 255,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "capacity",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:29.176+00:00",
+          "$updatedAt": "2026-11-30T13:43:29.324+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "seatsBooked",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:31.583+00:00",
+          "$updatedAt": "2026-11-30T13:43:31.740+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": 0
+        },
+        {
+          "key": "isActive",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:34.027+00:00",
+          "$updatedAt": "2026-11-30T13:43:34.330+00:00",
+          "default": null
+        },
+        {
+          "key": "sortOrder",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:36.567+00:00",
+          "$updatedAt": "2026-11-30T13:43:36.784+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": 0
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_9_idx_batch_workshop",
+          "$createdAt": "2026-11-30T13:43:39.186+00:00",
+          "$updatedAt": "2026-11-30T13:43:39.274+00:00",
+          "key": "idx_batch_workshop",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_9_idx_batch_ws_active",
+          "$createdAt": "2026-11-30T13:43:39.510+00:00",
+          "$updatedAt": "2026-11-30T13:43:39.648+00:00",
+          "key": "idx_batch_ws_active",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "isActive"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_9_idx_batch_ws_order",
+          "$createdAt": "2026-11-30T13:43:39.853+00:00",
+          "$updatedAt": "2026-11-30T13:43:39.973+00:00",
+          "key": "idx_batch_ws_order",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "sortOrder"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 3141
+    },
+    {
+      "$id": "workshop_pricing_options",
+      "$createdAt": "2026-11-30T13:43:40.162+00:00",
+      "$updatedAt": "2026-11-30T13:43:40.162+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Workshop Pricing Options",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "workshopId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:40.900+00:00",
+          "$updatedAt": "2026-11-30T13:43:41.069+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "batchId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:43.365+00:00",
+          "$updatedAt": "2026-11-30T13:43:43.519+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "optionName",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:45.804+00:00",
+          "$updatedAt": "2026-11-30T13:43:46.012+00:00",
+          "size": 150,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "pricingType",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:46.213+00:00",
+          "$updatedAt": "2026-11-30T13:43:46.364+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "amount",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:48.743+00:00",
+          "$updatedAt": "2026-11-30T13:43:48.916+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "earlyBirdAmount",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:49.099+00:00",
+          "$updatedAt": "2026-11-30T13:43:49.277+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "earlyBirdClosingAt",
+          "description": "",
+          "type": "datetime",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:51.600+00:00",
+          "$updatedAt": "2026-11-30T13:43:51.759+00:00",
+          "format": "",
+          "default": null
+        },
+        {
+          "key": "includedChildren",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:52.038+00:00",
+          "$updatedAt": "2026-11-30T13:43:52.242+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": 1
+        },
+        {
+          "key": "includedAdults",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:52.486+00:00",
+          "$updatedAt": "2026-11-30T13:43:52.634+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": 0
+        },
+        {
+          "key": "seatsPerUnit",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:52.794+00:00",
+          "$updatedAt": "2026-11-30T13:43:52.940+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": 1
+        },
+        {
+          "key": "description",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:55.206+00:00",
+          "$updatedAt": "2026-11-30T13:43:55.375+00:00",
+          "size": 500,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "isActive",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:43:57.658+00:00",
+          "$updatedAt": "2026-11-30T13:43:57.915+00:00",
+          "default": null
+        },
+        {
+          "key": "sortOrder",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:00.192+00:00",
+          "$updatedAt": "2026-11-30T13:44:00.410+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": 0
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_10_idx_price_workshop",
+          "$createdAt": "2026-11-30T13:44:02.927+00:00",
+          "$updatedAt": "2026-11-30T13:44:03.073+00:00",
+          "key": "idx_price_workshop",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_10_idx_price_batch",
+          "$createdAt": "2026-11-30T13:44:03.396+00:00",
+          "$updatedAt": "2026-11-30T13:44:03.541+00:00",
+          "key": "idx_price_batch",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "batchId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_10_idx_price_ws_active",
+          "$createdAt": "2026-11-30T13:44:03.761+00:00",
+          "$updatedAt": "2026-11-30T13:44:03.909+00:00",
+          "key": "idx_price_ws_active",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "isActive"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 4249
+    },
+    {
+      "$id": "workshop_images",
+      "$createdAt": "2026-11-30T13:44:04.121+00:00",
+      "$updatedAt": "2026-11-30T13:44:04.121+00:00",
+      "$permissions": [],
+      "databaseId": "motherwood-database-staging",
+      "name": "Workshop Images",
+      "description": "",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "workshopId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:04.514+00:00",
+          "$updatedAt": "2026-11-30T13:44:04.666+00:00",
+          "size": 50,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "fileId",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:06.913+00:00",
+          "$updatedAt": "2026-11-30T13:44:07.081+00:00",
+          "size": 100,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "imageType",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:07.255+00:00",
+          "$updatedAt": "2026-11-30T13:44:07.431+00:00",
+          "size": 30,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "altText",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:09.651+00:00",
+          "$updatedAt": "2026-11-30T13:44:09.814+00:00",
+          "size": 200,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "displayOrder",
+          "description": "",
+          "type": "integer",
+          "status": "available",
+          "error": "",
+          "required": true,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:09.990+00:00",
+          "$updatedAt": "2026-11-30T13:44:10.156+00:00",
+          "min": "-9223372036854775808",
+          "max": "9223372036854775807",
+          "default": null
+        },
+        {
+          "key": "isPrimary",
+          "description": "",
+          "type": "boolean",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:12.405+00:00",
+          "$updatedAt": "2026-11-30T13:44:12.597+00:00",
+          "default": false
+        },
+        {
+          "key": "cleanupStatus",
+          "description": "",
+          "type": "varchar",
+          "status": "available",
+          "error": "",
+          "required": false,
+          "array": false,
+          "$createdAt": "2026-11-30T13:44:14.841+00:00",
+          "$updatedAt": "2026-11-30T13:44:14.995+00:00",
+          "size": 30,
+          "default": "active",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "$id": "36402_11_idx_wimg_workshop",
+          "$createdAt": "2026-11-30T13:44:15.318+00:00",
+          "$updatedAt": "2026-11-30T13:44:15.421+00:00",
+          "key": "idx_wimg_workshop",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "displayOrder"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_11_idx_wimg_file_unique",
+          "$createdAt": "2026-11-30T13:44:15.594+00:00",
+          "$updatedAt": "2026-11-30T13:44:15.684+00:00",
+          "key": "idx_wimg_file_unique",
+          "description": "",
+          "type": "unique",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "fileId"
+          ],
+          "lengths": [
+            0
+          ],
+          "orders": [
+            "asc"
+          ]
+        },
+        {
+          "$id": "36402_11_idx_wimg_cleanup",
+          "$createdAt": "2026-11-30T13:44:15.905+00:00",
+          "$updatedAt": "2026-11-30T13:44:15.998+00:00",
+          "key": "idx_wimg_cleanup",
+          "description": "",
+          "type": "key",
+          "status": "available",
+          "error": "",
+          "columns": [
+            "workshopId",
+            "cleanupStatus"
+          ],
+          "lengths": [
+            0,
+            0
+          ],
+          "orders": [
+            "asc",
+            "asc"
+          ]
+        }
+      ],
+      "bytesMax": 65535,
+      "bytesUsed": 2721
+    }
+  ]
+}

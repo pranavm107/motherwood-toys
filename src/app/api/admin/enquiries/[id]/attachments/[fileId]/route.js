@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/appwrite/adminAuth";
 import { getAdminEnquiry } from "@/lib/appwrite/enquiries";
-import { getMediaFile, isPrivateReferenceFileId } from "@/lib/appwrite/storage";
-
-const VALID_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
+import {
+  buildSafeMediaResponseHeaders,
+  getMediaFile,
+  isPrivateReferenceFileId,
+  isValidStorageId,
+} from "@/lib/appwrite/storage";
 
 export async function GET(request, { params }) {
   const auth = await requireAdmin(request);
@@ -13,7 +16,7 @@ export async function GET(request, { params }) {
 
   try {
     const { id, fileId } = await params;
-    if (!VALID_ID_REGEX.test(id || "") || !VALID_ID_REGEX.test(fileId || "")) {
+    if (!isValidStorageId(id) || !isValidStorageId(fileId)) {
       return NextResponse.json(
         { ok: false, error: "Invalid identifier." },
         { status: 400 }
@@ -39,11 +42,7 @@ export async function GET(request, { params }) {
     const { metadata, content } = await getMediaFile(fileId);
     return new NextResponse(content, {
       status: 200,
-      headers: {
-        "Content-Type": metadata.mimeType || "application/octet-stream",
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers: buildSafeMediaResponseHeaders(metadata?.mimeType),
     });
   } catch (error) {
     const status = error?.code === 404 ? 404 : 500;

@@ -16,12 +16,16 @@ export async function GET(request, { params }) {
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search") || "";
+    const batchId = searchParams.get("batchId") || "";
     const status = searchParams.get("status") || "ALL";
     const format = searchParams.get("format") || "json";
+    const cursor = searchParams.get("cursor") || "";
+    const rawLimit = searchParams.get("limit");
+    const limit = format !== "csv" && rawLimit !== null ? Number(rawLimit) : null;
 
     const [workshop, data] = await Promise.all([
       getAdminWorkshop(id),
-      listAdminWorkshopRegistrations(id, { search, status }),
+      listAdminWorkshopRegistrations(id, { batchId, search, status, cursor, limit }),
     ]);
 
     if (format === "csv") {
@@ -41,9 +45,17 @@ export async function GET(request, { params }) {
       { status: 200 }
     );
   } catch (error) {
-    const status = error?.code === 404 ? 404 : 500;
+    const status = error?.statusCode === 400 ? 400 : error?.code === 404 ? 404 : 500;
     return NextResponse.json(
-      { ok: false, error: status === 404 ? "Workshop not found." : "Unable to load registrations." },
+      {
+        ok: false,
+        error:
+          status === 400
+            ? error.message || "Invalid request."
+            : status === 404
+              ? "Workshop not found."
+              : "Unable to load registrations.",
+      },
       { status }
     );
   }
