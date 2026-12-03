@@ -84,6 +84,11 @@ test("structured logger emits requestId across multiple entries for one request,
   const errLog = JSON.parse(errLines[0]);
   assert.equal(startLog.requestId, requestId);
   assert.equal(errLog.requestId, requestId);
+
+  // Regression: 12-hex-char requestId containing 10 consecutive digits must not be redacted as a phone number
+  testLogger.warn("request.id.digit_heavy", { requestId: "7681193659ca", outcome: "ok" });
+  const digitHeavyLog = JSON.parse(errLines[1]);
+  assert.equal(digitHeavyLog.requestId, "7681193659ca");
   assert.equal(errLog.level, "error");
   assert.equal(errLog.event, "admin.products.list_failed");
   assert.equal(errLog.service, "motherwood-api");

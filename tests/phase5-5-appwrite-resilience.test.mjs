@@ -254,6 +254,7 @@ test("createPublicWorkshopRegistration executes once without retry and rolls bac
   let rollbackCalls = 0;
 
   const mockTablesDB = {
+    listRows: async () => ({ rows: [] }),
     getRow: async () => ({
       $id: "ws-1",
       published: true,

@@ -45,6 +45,9 @@ test("createPublicWorkshopRegistration uses atomic transaction when seatsBooked 
   let rolledBack = 0;
 
   const tablesDBOverride = {
+    async listRows() {
+      return { rows: [] };
+    },
     async getRow({ tableId, rowId }) {
       if (tableId === appwriteConfig.workshopsTableId) {
         return {
@@ -119,6 +122,9 @@ test("createPublicWorkshopRegistration fallback (without seatsBooked) paginates 
 
   let seq = 0;
   const tablesDBOverride = {
+    async listRows() {
+      return { rows: [] };
+    },
     async getRow({ tableId, rowId }) {
       if (tableId === appwriteConfig.workshopsTableId) {
         return {

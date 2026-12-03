@@ -93,8 +93,8 @@ test("getWorkshopSeatStats handles zero regs, cancelled status, duplicates, and 
   const stats = await getWorkshopSeatStats(mockTablesDB, ["w1", "w2", "w3"]);
   assert.equal(calls, 2);
   // w1: 100 rows total, 1 CANCELLED -> 99 * 2 = 198 seats
-  assert.deepEqual(stats.get("w1"), { seatsBooked: 198, registrationCount: 100 });
-  assert.deepEqual(stats.get("w2"), { seatsBooked: 3, registrationCount: 1 });
+  assert.deepEqual(stats.get("w1"), { seatsBooked: 198, totalParticipants: 198, registrationCount: 100 });
+  assert.deepEqual(stats.get("w2"), { seatsBooked: 3, totalParticipants: 3, registrationCount: 1 });
   assert.equal(stats.get("w3"), undefined);
 });
 
