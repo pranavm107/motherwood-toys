@@ -1,8 +1,29 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { listPublicInstagramPosts } from "./instagram.js";
-import { getPublishedProductBySlug } from "./products.js";
+import {
+  getPublishedProductBySlug,
+  getRelatedPublishedProducts,
+  listPublishedProducts,
+} from "./products.js";
 import { getPublicWorkshopBySlug, listPublicWorkshops } from "./workshops.js";
 import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
+
+/**
+ * Cached published products listing for storefront showcase and footer.
+ * Throws on Appwrite errors or timeouts so transient failures are never cached.
+ */
+export async function getCachedPublishedProducts() {
+  "use cache";
+  cacheTag("products");
+  cacheLife("minutes");
+  return withReadTimeout(
+    () => listPublishedProducts({ throwOnError: true }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
+      operation: "cachedPublic.products",
+    }
+  );
+}
 
 /**
  * Cached published product lookup for /products/[slug].
@@ -18,6 +39,32 @@ export async function getCachedPublishedProductBySlug(slug) {
     {
       timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
       operation: "cachedPublic.productBySlug",
+    }
+  );
+}
+
+/**
+ * Cached related published products lookup for /products/[slug].
+ */
+export async function getCachedRelatedPublishedProducts(
+  productId,
+  category = "",
+  limit = 4
+) {
+  "use cache";
+  const normalizedId = String(productId || "").trim();
+  const normalizedCategory = String(category || "").trim();
+  cacheTag("products");
+  cacheLife("minutes");
+  return withReadTimeout(
+    () =>
+      getRelatedPublishedProducts(normalizedId, normalizedCategory, {
+        limit,
+        throwOnError: true,
+      }),
+    {
+      timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
+      operation: "cachedPublic.relatedProducts",
     }
   );
 }

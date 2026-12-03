@@ -3,23 +3,58 @@
  * Official Business Number: +91 8754674344 (918754674344)
  */
 
-const OFFICIAL_WHATSAPP_NUMBER =
+const DEFAULT_WHATSAPP_NUMBER =
   (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "918754674344").replace(/\D/g, "");
 
-export function getWhatsAppUrl(message) {
+export function getPublicSiteUrl() {
+  return String(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://motherwood-toys.vercel.app"
+  ).replace(/\/+$/, "");
+}
+
+export function getWhatsAppNumberDigits(numberOverride) {
+  const raw =
+    numberOverride !== undefined ? numberOverride : DEFAULT_WHATSAPP_NUMBER;
+  return String(raw || "").replace(/\D/g, "");
+}
+
+export function getWhatsAppUrl(message, { number } = {}) {
+  const digits = getWhatsAppNumberDigits(number);
+  if (!digits) {
+    return null;
+  }
   const encoded = encodeURIComponent(
     message ||
       "Hello MotherWood Toys! I would like to know more about your handcrafted wooden toys."
   );
-  return `https://wa.me/${OFFICIAL_WHATSAPP_NUMBER}?text=${encoded}`;
+  return `https://wa.me/${digits}?text=${encoded}`;
 }
 
-export function getProductEnquiryUrl(product) {
+export function getProductEnquiryUrl(product, { siteUrl, number } = {}) {
   if (!product) {
-    return getWhatsAppUrl();
+    return getWhatsAppUrl(undefined, { number });
   }
-  const message = `Hello MotherWood Toys! I would like to enquire about:\n• Product: ${product.name}\n• Code: ${product.code}\n• Listed Price: ${product.currency}${product.price}\n\nPlease share availability and delivery details.`;
-  return getWhatsAppUrl(message);
+  const currency = product.currency || "₹";
+  const numericPrice = Number(product.price);
+  const lines = [
+    "Hello MotherWood Toys! I would like to enquire about this handcrafted wooden creation:",
+  ];
+  if (product.name) lines.push(`• Product: ${product.name}`);
+  if (product.code) lines.push(`• SKU: ${product.code}`);
+  if (Number.isFinite(numericPrice) && numericPrice > 0) {
+    lines.push(
+      `• Listed Price: ${currency}${numericPrice.toLocaleString("en-IN")}`
+    );
+  }
+  if (product.slug) {
+    const baseUrl = String(siteUrl || getPublicSiteUrl()).replace(/\/+$/, "");
+    lines.push(`• Product Link: ${baseUrl}/products/${encodeURIComponent(product.slug)}`);
+  }
+  lines.push(
+    "",
+    "Please share availability, lead time, and delivery details."
+  );
+  return getWhatsAppUrl(lines.join("\n"), { number });
 }
 
 export function getCustomDesignEnquiryUrl(details = {}) {

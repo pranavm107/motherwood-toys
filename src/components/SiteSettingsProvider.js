@@ -21,6 +21,7 @@ export function useSiteSettings() {
 export function getDynamicWhatsAppUrl(settings, message) {
   const raw = settings?.whatsapp_number || SITE_CONFIG.whatsappNumber;
   const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return null;
   const encoded = encodeURIComponent(
     message ||
       "Hello MotherWood Toys! I would like to know more about your handcrafted wooden toys."

@@ -6,58 +6,28 @@ import { Download } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { FadeIn } from "@/components/MotionPrimitives";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  SHOWCASE_CATEGORIES as CATEGORIES,
+  filterShowcaseProducts,
+} from "@/lib/productPresentation";
 
-const CATEGORIES = [
-  {
-    id: "Swings",
-    label: "Swings",
-    subtitle: "Indoor & outdoor movement",
-    image: "/images/products/koala-swing/koala-swing-1.jpg",
-    alt: "MotherWood handcrafted wooden swings",
-    matchCodes: ["MW-KS001", "MW-MS001", "MW-DS001"],
-  },
-  {
-    id: "Baby Play",
-    label: "Baby Play",
-    subtitle: "Early sensory exploration",
-    image: "/images/products/play-gym/play-gym-1.jpg",
-    alt: "MotherWood Play Gym for babies",
-    matchCodes: ["MW-PG001"],
-  },
-  {
-    id: "Active Play",
-    label: "Active Play",
-    subtitle: "Balance & gross motor skills",
-    image: "/images/products/balance-beam/balance-beam-1.jpg",
-    alt: "MotherWood modular Balance Beam",
-    matchCodes: ["MW-BB001", "MW-KS001", "MW-MS001", "MW-DS001"],
-  },
-  {
-    id: "Building & Learning",
-    label: "Building & Learning",
-    subtitle: "Open-ended spatial play",
-    image: "/images/products/cubes-and-planks/cubes-and-planks-1.jpg",
-    alt: "MotherWood Cubes & Planks building set",
-    matchCodes: ["MW-PC001"],
-  },
-  {
-    id: "Creative Products",
-    label: "Creative Products",
-    subtitle: "Pretend play & display",
-    image: "/images/products/doll-house/doll-house-1.jpg",
-    alt: "MotherWood Wooden Doll House and Display Case",
-    matchCodes: ["MW-DH001", "MW-HW001"],
-  },
-];
-
-export default function CollectionShowcase({ products }) {
+export default function CollectionShowcase({
+  products = [],
+  isFallback = false,
+  catalogueStatus = "ok",
+}) {
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  const activeCategoryObj = CATEGORIES.find((c) => c.id === selectedCategory);
-  const filteredProducts =
-    selectedCategory === "All" || !activeCategoryObj
-      ? products
-      : products.filter((p) => activeCategoryObj.matchCodes.includes(p.code));
+  const filteredProducts = filterShowcaseProducts(products, selectedCategory);
+  const featuredProducts = (products || []).filter((p) => Boolean(p.featured));
+  const actualCategories = Array.from(
+    new Set((products || []).map((p) => p.category).filter(Boolean))
+  );
+  const isUnavailable =
+    products.length === 0 &&
+    (catalogueStatus === "timeout" ||
+      catalogueStatus === "connectivity_error" ||
+      catalogueStatus === "data_error");
 
   const handleCategoryClick = (categoryId) => {
     setSelectedCategory((prev) => (prev === categoryId ? "All" : categoryId));
@@ -84,10 +54,11 @@ export default function CollectionShowcase({ products }) {
             {selectedCategory !== "All" && (
               <button
                 type="button"
+                aria-pressed={selectedCategory === "All"}
                 onClick={() => setSelectedCategory("All")}
                 className="self-start text-xs font-semibold text-[#405B45] underline underline-offset-4 hover:text-[#35251D]"
               >
-                Show All 8 Products
+                Show All {products.length} Products
               </button>
             )}
           </div>
@@ -101,6 +72,7 @@ export default function CollectionShowcase({ products }) {
               <button
                 key={cat.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => handleCategoryClick(cat.id)}
                 className={`group relative w-[62vw] shrink-0 snap-start overflow-hidden rounded-2xl border text-left transition-all duration-300 sm:w-[40vw] lg:w-auto ${
                   isActive
@@ -145,7 +117,7 @@ export default function CollectionShowcase({ products }) {
                   Our Handcrafted Collection
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5C4E43] sm:text-base">
-                  Eight signature wooden creations crafted in small batches—each
+                  Handcrafted wooden creations made in small batches—each
                   preserving the natural grain and warmth of solid wood.
                 </p>
               </div>
@@ -161,45 +133,116 @@ export default function CollectionShowcase({ products }) {
             </div>
           </FadeIn>
 
+          {featuredProducts.length > 0 && selectedCategory === "All" && (
+            <div className="mt-8">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#B86D4D]">
+                Featured Creations
+              </p>
+              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+                {featuredProducts.map((product) => (
+                  <ProductCard
+                    key={`featured-${product.$id || product.code}`}
+                    product={product}
+                    className="w-[78vw] shrink-0 snap-start sm:w-auto"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Filter Pills */}
-          <div className="no-scrollbar -mx-4 mt-7 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("All")}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-                selectedCategory === "All"
-                  ? "bg-[#35251D] text-white"
-                  : "border border-[#DFD4C4] bg-white text-[#35251D] hover:bg-[#F8F5EF]"
-              }`}
-            >
-              All ({products.length})
-            </button>
-            {CATEGORIES.map((cat) => (
+          {products.length > 0 && (
+            <div className="no-scrollbar -mx-4 mt-7 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat.id)}
+                aria-pressed={selectedCategory === "All"}
+                onClick={() => setSelectedCategory("All")}
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-                  selectedCategory === cat.id
+                  selectedCategory === "All"
                     ? "bg-[#35251D] text-white"
                     : "border border-[#DFD4C4] bg-white text-[#35251D] hover:bg-[#F8F5EF]"
                 }`}
               >
-                {cat.label}
+                All ({products.length})
               </button>
-            ))}
-          </div>
+              {actualCategories.map((catName) => (
+                <button
+                  key={catName}
+                  type="button"
+                  aria-pressed={selectedCategory === catName}
+                  onClick={() => setSelectedCategory(catName)}
+                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                    selectedCategory === catName
+                      ? "bg-[#35251D] text-white"
+                      : "border border-[#DFD4C4] bg-white text-[#35251D] hover:bg-[#F8F5EF]"
+                  }`}
+                >
+                  {catName}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Mobile Horizontal Carousel / Desktop Responsive Grid */}
-          <div className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.code}
-                product={product}
-                className="w-[78vw] shrink-0 snap-start sm:w-auto"
-              />
-            ))}
-          </div>
+          {isUnavailable ? (
+            <div
+              data-testid="unavailable-catalogue-state"
+              className="mt-8 rounded-2xl border border-[#E6DDD0] bg-white/80 px-6 py-12 text-center"
+            >
+              <p className="font-serif text-xl text-[#35251D]">
+                Our product catalogue is temporarily unavailable.
+              </p>
+              <p className="mt-2 text-sm text-[#5C4E43]">
+                Please refresh the page in a moment or download our official
+                catalogue PDF above.
+              </p>
+            </div>
+          ) : products.length === 0 ? (
+            <div
+              data-testid="empty-catalogue-state"
+              className="mt-8 rounded-2xl border border-[#E6DDD0] bg-white/80 px-6 py-12 text-center"
+            >
+              <p className="font-serif text-xl text-[#35251D]">
+                Our handcrafted collection is currently being curated.
+              </p>
+              <p className="mt-2 text-sm text-[#5C4E43]">
+                Please check back soon or download our official catalogue PDF for
+                our complete wooden toy range.
+              </p>
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div
+              data-testid="empty-category-state"
+              className="mt-8 rounded-2xl border border-[#E6DDD0] bg-white/80 px-6 py-10 text-center"
+            >
+              <p className="font-serif text-lg text-[#35251D]">
+                No published products found in this category yet.
+              </p>
+              <p className="mt-1.5 text-sm text-[#5C4E43]">
+                Explore another category or view all currently published creations.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("All")}
+                className="mt-4 inline-flex items-center justify-center rounded-full bg-[#405B45] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#324937]"
+              >
+                Show All {products.length} Products
+              </button>
+            </div>
+          ) : (
+            <div
+              data-fallback={isFallback ? "true" : "false"}
+              className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4"
+            >
+              {filteredProducts.map((product) => (
+                <ProductCard
+                  key={product.$id || product.code}
+                  product={product}
+                  className="w-[78vw] shrink-0 snap-start sm:w-auto"
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>

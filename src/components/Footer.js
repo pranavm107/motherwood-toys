@@ -21,7 +21,7 @@ const DAY_LABELS = [
   ["sunday", "Sun"],
 ];
 
-export default function Footer() {
+export default function Footer({ products = [], isUnavailable = false }) {
   const settings = useSiteSettings();
   const brandName = settings.business_name || SITE_CONFIG.name;
   const founder = settings.founder_name || SITE_CONFIG.founder;
@@ -153,18 +153,26 @@ export default function Footer() {
             <h3 className="text-xs font-semibold uppercase tracking-widest text-[#C69A6B]">
               Official Products
             </h3>
-            <ul className="mt-4 space-y-2 text-sm text-[#E3D8CA]">
-              {PRODUCTS.map((product) => (
-                <li key={product.code}>
-                  <Link
-                    href={`/products/${product.slug}`}
-                    className="transition-colors hover:text-white"
-                  >
-                    {product.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {products.length === 0 ? (
+              <p className="mt-4 text-sm text-[#D2C2B0]">
+                {isUnavailable
+                  ? "Catalogue temporarily unavailable."
+                  : "Handcrafted collection coming soon."}
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-2 text-sm text-[#E3D8CA]">
+                {products.map((product) => (
+                  <li key={product.code || product.slug}>
+                    <Link
+                      href={`/products/${product.slug}`}
+                      className="transition-colors hover:text-white"
+                    >
+                      {product.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Contact & Business Hours */}

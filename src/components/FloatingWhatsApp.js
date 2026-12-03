@@ -17,10 +17,15 @@ export default function FloatingWhatsApp() {
   }
 
   const isProductDetail = pathname?.startsWith("/products/");
+  const whatsappUrl = getDynamicWhatsAppUrl(settings);
+
+  if (!whatsappUrl) {
+    return null;
+  }
 
   return (
     <a
-      href={getDynamicWhatsAppUrl(settings)}
+      href={whatsappUrl}
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackWhatsAppEnquiry("floating_button")}

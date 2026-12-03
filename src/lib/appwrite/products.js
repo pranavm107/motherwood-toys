@@ -5,13 +5,39 @@ import { deleteMediaFile, getPublicMediaUrl, uploadMediaFile } from "./storage.j
 import { clampPage, normalizeSearchTerm } from "../requestValidation.js";
 import { APPWRITE_READ_TIMEOUTS, withReadTimeout } from "./readTimeout.js";
 import { logger, sanitizeError } from "../logger.js";
+import {
+  evaluateProductReview,
+  matchesAdminStatusFilter,
+} from "../productReview.js";
 
-const ALLOWED_CATEGORIES = [
+export const ALLOWED_CATEGORIES = [
   "Swings & Movement",
   "Infant & Sensory",
   "Open-Ended Building",
   "Display & Pretend Play",
 ];
+
+export const MAX_PRODUCT_NAME_LENGTH = 150;
+export const MAX_PRODUCT_CODE_LENGTH = 50;
+export const MAX_PRODUCT_SLUG_LENGTH = 150;
+export const MAX_PRODUCT_SHORT_DESCRIPTION_LENGTH = 300;
+export const MAX_PRODUCT_DESCRIPTION_LENGTH = 600;
+export const MAX_IMAGE_ALT_TEXT_LENGTH = 200;
+
+const LEGACY_OPTIONAL_STRING_LIMITS = {
+  material: 150,
+  dimensions: 150,
+  ageRecommendation: 100,
+};
+
+const EXTENDED_OPTIONAL_STRING_LIMITS = {
+  currency: 10,
+  weightCapacity: 100,
+  includes: 255,
+  finish: 150,
+  suitableFor: 150,
+  ageNote: 255,
+};
 
 function slugify(value) {
   return String(value || "")
@@ -19,7 +45,7 @@ function slugify(value) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 150);
+    .slice(0, MAX_PRODUCT_SLUG_LENGTH);
 }
 
 function truncate(value, maxLen) {
@@ -28,8 +54,158 @@ function truncate(value, maxLen) {
   return `${str.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
-export function mapAppwriteProductToDto(row, images = []) {
+function parseJsonArraySafe(raw, itemGuard) {
+  if (Array.isArray(raw)) {
+    return raw.filter(itemGuard);
+  }
+  if (typeof raw !== "string" || !raw.trim()) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(itemGuard) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isValidSpecEntry(item) {
+  return (
+    item &&
+    typeof item === "object" &&
+    !Array.isArray(item) &&
+    typeof item.label === "string" &&
+    item.label.trim().length > 0 &&
+    typeof item.value === "string" &&
+    item.value.trim().length > 0
+  );
+}
+
+function isValidConflictEntry(item) {
+  return typeof item === "string" && item.trim().length > 0;
+}
+
+/**
+ * Validates and serializes structured product specifications for persistence.
+ */
+export function normalizeProductSpecsInput(raw) {
+  if (raw === null || raw === undefined || raw === "") {
+    return null;
+  }
+
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new Error("Specifications must be valid JSON.");
+    }
+  }
+
+  if (!Array.isArray(parsed)) {
+    throw new Error("Specifications must be an array of { label, value } objects.");
+  }
+
+  const normalized = [];
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error("Each specification entry must be an object with label and value.");
+    }
+    const label = String(entry.label ?? "").trim();
+    const value = String(entry.value ?? "").trim();
+    if (!label || !value) {
+      throw new Error("Each specification entry requires both label and value.");
+    }
+    normalized.push({ label, value });
+  }
+
+  return normalized.length > 0 ? JSON.stringify(normalized) : null;
+}
+
+/**
+ * Validates and serializes internal specification conflict notes for persistence.
+ */
+export function normalizeSpecConflictsInput(raw) {
+  if (raw === null || raw === undefined || raw === "") {
+    return null;
+  }
+
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new Error("Specification conflicts must be valid JSON.");
+    }
+  }
+
+  if (!Array.isArray(parsed)) {
+    throw new Error("Specification conflicts must be an array of strings.");
+  }
+
+  const normalized = [];
+  for (const entry of parsed) {
+    if (typeof entry !== "string") {
+      throw new Error("Each specification conflict entry must be a string.");
+    }
+    const trimmed = entry.trim();
+    if (trimmed) {
+      normalized.push(trimmed);
+    }
+  }
+
+  return normalized.length > 0 ? JSON.stringify(normalized) : null;
+}
+
+function sortProductImages(images) {
+  return [...(images || [])].sort((a, b) => {
+    const aPrimary = a?.imageType === "primary" ? 0 : 1;
+    const bPrimary = b?.imageType === "primary" ? 0 : 1;
+    if (aPrimary !== bPrimary) return aPrimary - bPrimary;
+    return Number(a?.displayOrder ?? 0) - Number(b?.displayOrder ?? 0);
+  });
+}
+
+export function mapProductImageToDto(img) {
+  const url = getPublicMediaUrl(img.fileId);
+  const altText = img.altText || "";
+  const width =
+    Number.isFinite(Number(img.width)) && Number(img.width) > 0
+      ? Math.round(Number(img.width))
+      : 1000;
+  const height =
+    Number.isFinite(Number(img.height)) && Number(img.height) > 0
+      ? Math.round(Number(img.height))
+      : 1250;
+
   return {
+    $id: img.$id,
+    productId: img.productId,
+    fileId: img.fileId,
+    imageType: img.imageType,
+    isPrimary: img.imageType === "primary",
+    altText,
+    alt: altText,
+    displayOrder: Number(img.displayOrder ?? 0),
+    width,
+    height,
+    url,
+    src: url,
+  };
+}
+
+export function mapAppwriteProductToDto(
+  row,
+  images = [],
+  { includeInternal = false } = {}
+) {
+  const sortedImages = sortProductImages(images);
+  const specs = parseJsonArraySafe(row.specs, isValidSpecEntry).map((s) => ({
+    label: s.label.trim(),
+    value: s.value.trim(),
+  }));
+
+  const dto = {
     $id: row.$id,
     $createdAt: row.$createdAt,
     $updatedAt: row.$updatedAt,
@@ -38,6 +214,7 @@ export function mapAppwriteProductToDto(row, images = []) {
     code: row.productcode || "",
     category: row.category || "",
     price: Number(row.price ?? 0),
+    currency: row.currency || "₹",
     shortDescription: row.shortDescription || "",
     description: row.description || "",
     featured: Boolean(row.featured),
@@ -46,27 +223,35 @@ export function mapAppwriteProductToDto(row, images = []) {
     material: row.material || "",
     dimensions: row.dimensions || "",
     ageRecommendation: row.ageRecommendation || "",
-    images: images.map((img) => ({
-      $id: img.$id,
-      productId: img.productId,
-      fileId: img.fileId,
-      imageType: img.imageType,
-      isPrimary: img.imageType === "primary",
-      altText: img.altText || "",
-      displayOrder: Number(img.displayOrder ?? 0),
-      url: getPublicMediaUrl(img.fileId),
-    })),
+    weightCapacity: row.weightCapacity || "",
+    includes: row.includes || "",
+    finish: row.finish || "",
+    suitableFor: row.suitableFor || "",
+    specs,
+    images: sortedImages.map(mapProductImageToDto),
   };
+
+  if (includeInternal) {
+    dto.ageNote = row.ageNote || "";
+    dto.specConflicts = parseJsonArraySafe(
+      row.specConflicts,
+      isValidConflictEntry
+    ).map((c) => c.trim());
+  }
+
+  return dto;
 }
 
-function buildAppwriteProductPayload(input, { partial = false } = {}) {
+export function buildAppwriteProductPayload(input, { partial = false } = {}) {
   const payload = {};
 
   const rawName = input.name ?? input.Name;
   if (!partial || rawName !== undefined) {
     const name = String(rawName || "").trim();
     if (!name) throw new Error("Product name is required.");
-    if (name.length > 150) throw new Error("Product name must be 150 characters or fewer.");
+    if (name.length > MAX_PRODUCT_NAME_LENGTH) {
+      throw new Error(`Product name must be ${MAX_PRODUCT_NAME_LENGTH} characters or fewer.`);
+    }
     payload.Name = name;
   }
 
@@ -74,7 +259,9 @@ function buildAppwriteProductPayload(input, { partial = false } = {}) {
   if (!partial || rawCode !== undefined) {
     const productcode = String(rawCode || "").trim().toUpperCase();
     if (!productcode) throw new Error("Product code is required.");
-    if (productcode.length > 50) throw new Error("Product code must be 50 characters or fewer.");
+    if (productcode.length > MAX_PRODUCT_CODE_LENGTH) {
+      throw new Error(`Product code must be ${MAX_PRODUCT_CODE_LENGTH} characters or fewer.`);
+    }
     payload.productcode = productcode;
   }
 
@@ -105,21 +292,24 @@ function buildAppwriteProductPayload(input, { partial = false } = {}) {
   if (!partial || input.description !== undefined) {
     const description = String(input.description || "").trim();
     if (!description) throw new Error("Description is required.");
-    if (description.length > 255) {
-      throw new Error("Description must be 255 characters or fewer.");
+    if (description.length > MAX_PRODUCT_DESCRIPTION_LENGTH) {
+      throw new Error(
+        `Description must be ${MAX_PRODUCT_DESCRIPTION_LENGTH} characters or fewer.`
+      );
     }
     payload.description = description;
   }
 
   if (!partial || input.shortDescription !== undefined) {
-    const shortDesc = String(
+    const shortDesc =
       input.shortDescription !== undefined
-        ? input.shortDescription
-        : input.description || ""
-    ).trim();
+        ? String(input.shortDescription || "").trim()
+        : truncate(input.description || "", MAX_PRODUCT_SHORT_DESCRIPTION_LENGTH);
     if (!shortDesc) throw new Error("Short description is required.");
-    if (shortDesc.length > 300) {
-      throw new Error("Short description must be 300 characters or fewer.");
+    if (shortDesc.length > MAX_PRODUCT_SHORT_DESCRIPTION_LENGTH) {
+      throw new Error(
+        `Short description must be ${MAX_PRODUCT_SHORT_DESCRIPTION_LENGTH} characters or fewer.`
+      );
     }
     payload.shortDescription = shortDesc;
   }
@@ -147,10 +337,40 @@ function buildAppwriteProductPayload(input, { partial = false } = {}) {
     payload.displayOrder = 0;
   }
 
-  for (const field of ["material", "dimensions", "ageRecommendation"]) {
+  for (const [field, maxLen] of Object.entries(LEGACY_OPTIONAL_STRING_LIMITS)) {
     if (input[field] !== undefined) {
       const val = String(input[field] || "").trim();
+      if (val.length > maxLen) {
+        throw new Error(`${field} must be ${maxLen} characters or fewer.`);
+      }
       payload[field] = val ? val : null;
+    }
+  }
+
+  for (const [field, maxLen] of Object.entries(EXTENDED_OPTIONAL_STRING_LIMITS)) {
+    if (input[field] !== undefined) {
+      const val = String(input[field] || "").trim();
+      if (val.length > maxLen) {
+        throw new Error(`${field} must be ${maxLen} characters or fewer.`);
+      }
+      // Omit empty extended attributes on create so un-migrated schemas keep working.
+      if (partial || val) {
+        payload[field] = val ? val : null;
+      }
+    }
+  }
+
+  if (input.specs !== undefined) {
+    const serializedSpecs = normalizeProductSpecsInput(input.specs);
+    if (partial || serializedSpecs !== null) {
+      payload.specs = serializedSpecs;
+    }
+  }
+
+  if (input.specConflicts !== undefined) {
+    const serializedConflicts = normalizeSpecConflictsInput(input.specConflicts);
+    if (partial || serializedConflicts !== null) {
+      payload.specConflicts = serializedConflicts;
     }
   }
 
@@ -187,17 +407,7 @@ export async function listImagesForProducts(tablesDB, productIds) {
             tablesDB.listRows({
               databaseId: appwriteConfig.databaseId,
               tableId: appwriteConfig.productImagesTableId,
-              queries: [
-                ...queries,
-                Query.select([
-                  "$id",
-                  "productId",
-                  "fileId",
-                  "imageType",
-                  "altText",
-                  "displayOrder",
-                ]),
-              ],
+              queries,
               total: false,
             }),
           {
@@ -388,14 +598,18 @@ export async function listAdminProducts({
     filterQueries.push(Query.equal("published", true));
   } else if (status === "draft") {
     filterQueries.push(Query.equal("published", false));
+  } else if (status === "featured") {
+    filterQueries.push(Query.equal("featured", true));
   }
 
   const term = normalizeSearchTerm(search);
+  const needsDerivedScan =
+    status === "missing_info" || status === "needs_review";
   let pagedRows = [];
   let total = 0;
   let clampedPage = safePage;
 
-  if (!term) {
+  if (!term && !needsDerivedScan) {
     const offset = (safePage - 1) * safeLimit;
     const res = await withReadTimeout(
       () =>
@@ -479,15 +693,31 @@ export async function listAdminProducts({
       );
 
       const batch = res.rows || [];
-      for (const r of batch) {
-        if (
-          String(r.Name || "").toLowerCase().includes(term) ||
-          String(r.productcode || "").toLowerCase().includes(term) ||
-          String(r.shortDescription || "").toLowerCase().includes(term) ||
-          String(r.description || "").toLowerCase().includes(term)
-        ) {
-          matched.push(r);
+      const batchMatched = !term
+        ? batch
+        : batch.filter(
+            (r) =>
+              String(r.Name || "").toLowerCase().includes(term) ||
+              String(r.productcode || "").toLowerCase().includes(term) ||
+              String(r.shortDescription || "").toLowerCase().includes(term) ||
+              String(r.description || "").toLowerCase().includes(term)
+          );
+
+      if (needsDerivedScan && batchMatched.length > 0) {
+        const batchImagesMap = await listImagesForProducts(
+          tablesDB,
+          batchMatched.map((r) => r.$id)
+        );
+        for (const r of batchMatched) {
+          const dto = mapAppwriteProductToDto(r, batchImagesMap.get(r.$id) || [], {
+            includeInternal: true,
+          });
+          if (matchesAdminStatusFilter(dto, status)) {
+            matched.push(r);
+          }
         }
+      } else {
+        matched.push(...batchMatched);
       }
 
       if (batch.length < SCAN_BATCH) break;
@@ -509,7 +739,9 @@ export async function listAdminProducts({
   );
 
   const products = pagedRows.map((row) =>
-    mapAppwriteProductToDto(row, imagesMap.get(row.$id) || [])
+    mapAppwriteProductToDto(row, imagesMap.get(row.$id) || [], {
+      includeInternal: true,
+    })
   );
 
   return {
@@ -523,8 +755,65 @@ export async function listAdminProducts({
   };
 }
 
-export async function getAdminProduct(id) {
-  const { tablesDB } = getAppwriteServer();
+export async function listPublishedProducts({
+  tablesDBOverride = null,
+  throwOnError = false,
+} = {}) {
+  try {
+    const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+    const PAGE_LIMIT = 100;
+    const MAX_PAGES = 10;
+    const rows = [];
+    let cursor = null;
+
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const queries = [
+        Query.equal("published", true),
+        Query.orderAsc("displayOrder"),
+        Query.limit(PAGE_LIMIT),
+      ];
+      if (cursor) {
+        queries.push(Query.cursorAfter(cursor));
+      }
+
+      const res = await withReadTimeout(
+        () =>
+          tablesDB.listRows({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productsTableId,
+            queries,
+            total: false,
+          }),
+        {
+          timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
+          operation: "listPublishedProducts",
+        }
+      );
+
+      const batch = res.rows || [];
+      rows.push(...batch);
+      if (batch.length < PAGE_LIMIT) break;
+      cursor = batch[batch.length - 1].$id;
+    }
+
+    const imagesMap = await listImagesForProducts(
+      tablesDB,
+      rows.map((r) => r.$id)
+    );
+
+    return rows.map((row) =>
+      mapAppwriteProductToDto(row, imagesMap.get(row.$id) || [], {
+        includeInternal: false,
+      })
+    );
+  } catch (error) {
+    if (throwOnError) throw error;
+    return [];
+  }
+}
+
+export async function getAdminProduct(id, { tablesDBOverride = null } = {}) {
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
   const row = await withReadTimeout(
     () =>
       tablesDB.getRow({
@@ -538,36 +827,109 @@ export async function getAdminProduct(id) {
     }
   );
   const imagesMap = await listImagesForProducts(tablesDB, [row.$id]);
-  return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || []);
+  return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || [], {
+    includeInternal: true,
+  });
 }
 
-export async function getPublishedProductBySlug(slug, { throwOnError = false } = {}) {
+export const getAdminProductById = getAdminProduct;
+
+export async function getPublishedProductBySlug(
+  slug,
+  { throwOnError = false, tablesDBOverride = null } = {}
+) {
   try {
-    const { tablesDB } = getAppwriteServer();
-    const res = await tablesDB.listRows({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.productsTableId,
-      queries: [
-        Query.equal("slug", String(slug || "")),
-        Query.equal("published", true),
-        Query.limit(1),
-      ],
-      total: false,
-    });
+    const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+    const res = await withReadTimeout(
+      () =>
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.productsTableId,
+          queries: [
+            Query.equal("slug", String(slug || "")),
+            Query.equal("published", true),
+            Query.limit(1),
+          ],
+          total: false,
+        }),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
+        operation: "getPublishedProductBySlug",
+      }
+    );
 
     const row = res.rows?.[0];
     if (!row) return null;
 
     const imagesMap = await listImagesForProducts(tablesDB, [row.$id]);
-    return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || []);
+    return mapAppwriteProductToDto(row, imagesMap.get(row.$id) || [], {
+      includeInternal: false,
+    });
   } catch (error) {
     if (throwOnError) throw error;
     return null;
   }
 }
 
-export async function createAdminProduct(input) {
-  const { tablesDB } = getAppwriteServer();
+export async function getRelatedPublishedProducts(
+  productId,
+  category = "",
+  { limit = 4, tablesDBOverride = null, throwOnError = false } = {}
+) {
+  try {
+    const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+    const safeLimit = Math.min(Math.max(Number(limit) || 4, 1), 12);
+    const fetchLimit = Math.min(Math.max(safeLimit * 4, 16), 50);
+
+    const res = await withReadTimeout(
+      () =>
+        tablesDB.listRows({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.productsTableId,
+          queries: [
+            Query.equal("published", true),
+            Query.orderAsc("displayOrder"),
+            Query.limit(fetchLimit),
+          ],
+          total: false,
+        }),
+      {
+        timeoutMs: APPWRITE_READ_TIMEOUTS.cachedPublicRead,
+        operation: "getRelatedPublishedProducts",
+      }
+    );
+
+    const candidates = (res.rows || []).filter((r) => r.$id !== productId);
+    const normalizedCategory = String(category || "").trim();
+    const sameCategory = normalizedCategory
+      ? candidates.filter((r) => r.category === normalizedCategory)
+      : [];
+    const others = normalizedCategory
+      ? candidates.filter((r) => r.category !== normalizedCategory)
+      : candidates;
+    const selected = [...sameCategory, ...others].slice(0, safeLimit);
+
+    const imagesMap = await listImagesForProducts(
+      tablesDB,
+      selected.map((r) => r.$id)
+    );
+
+    return selected.map((row) =>
+      mapAppwriteProductToDto(row, imagesMap.get(row.$id) || [], {
+        includeInternal: false,
+      })
+    );
+  } catch (error) {
+    if (throwOnError) throw error;
+    return [];
+  }
+}
+
+export async function createAdminProduct(
+  input,
+  { tablesDBOverride = null } = {}
+) {
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
   const data = buildAppwriteProductPayload(input, { partial: false });
 
   const created = await tablesDB.createRow({
@@ -577,12 +939,48 @@ export async function createAdminProduct(input) {
     data,
   });
 
-  return mapAppwriteProductToDto(created, []);
+  return mapAppwriteProductToDto(created, [], { includeInternal: true });
 }
 
-export async function updateAdminProduct(id, input) {
-  const { tablesDB } = getAppwriteServer();
+export async function updateAdminProduct(
+  id,
+  input,
+  { tablesDBOverride = null } = {}
+) {
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
   const data = buildAppwriteProductPayload(input, { partial: true });
+
+  if (data.published === true) {
+    const current = await getAdminProduct(id, { tablesDBOverride: tablesDB });
+    const candidate = {
+      ...current,
+      name: data.Name ?? current.name,
+      code: data.productcode ?? current.code,
+      slug: data.slug ?? current.slug,
+      category: data.category ?? current.category,
+      price: data.price ?? current.price,
+      description: data.description ?? current.description,
+      shortDescription: data.shortDescription ?? current.shortDescription,
+      material: data.material !== undefined ? data.material : current.material,
+      dimensions:
+        data.dimensions !== undefined ? data.dimensions : current.dimensions,
+      ageRecommendation:
+        data.ageRecommendation !== undefined
+          ? data.ageRecommendation
+          : current.ageRecommendation,
+      specs:
+        data.specs !== undefined
+          ? parseJsonArraySafe(data.specs, isValidSpecEntry)
+          : current.specs,
+    };
+    const { technicalErrors } = evaluateProductReview(candidate);
+    if (technicalErrors.length > 0) {
+      const err = new Error(`Cannot publish product: ${technicalErrors.join(" ")}`);
+      err.statusCode = 400;
+      err.code = 400;
+      throw err;
+    }
+  }
 
   const updated = await tablesDB.updateRow({
     databaseId: appwriteConfig.databaseId,
@@ -592,7 +990,9 @@ export async function updateAdminProduct(id, input) {
   });
 
   const imagesMap = await listImagesForProducts(tablesDB, [updated.$id]);
-  return mapAppwriteProductToDto(updated, imagesMap.get(updated.$id) || []);
+  return mapAppwriteProductToDto(updated, imagesMap.get(updated.$id) || [], {
+    includeInternal: true,
+  });
 }
 
 export async function deleteAdminProduct(
@@ -694,14 +1094,32 @@ export async function deleteAdminProduct(
   return { deleted: true, id, deletedImages };
 }
 
+function parseOptionalPositiveDimension(raw, label) {
+  if (raw === undefined || raw === null || raw === "") {
+    return null;
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw new Error(`${label} must be a positive integer.`);
+  }
+  return Math.round(num);
+}
+
 export async function addAdminProductImage({
   productId,
   file,
   isPrimary = false,
   altText = "",
   displayOrder = 1,
+  width = null,
+  height = null,
+  tablesDBOverride = null,
+  uploadMediaFileOverride = null,
+  deleteMediaFileOverride = null,
 }) {
-  const { tablesDB } = getAppwriteServer();
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+  const uploadFn = uploadMediaFileOverride || uploadMediaFile;
+  const deleteFileFn = deleteMediaFileOverride || deleteMediaFile;
 
   const productRow = await tablesDB.getRow({
     databaseId: appwriteConfig.databaseId,
@@ -709,46 +1127,164 @@ export async function addAdminProductImage({
     rowId: productId,
   });
 
-  const uploaded = await uploadMediaFile({
+  const safeOrderRaw =
+    displayOrder === undefined || displayOrder === null || displayOrder === ""
+      ? 1
+      : Number(displayOrder);
+  if (!Number.isFinite(safeOrderRaw)) {
+    throw new Error("Display order must be an integer.");
+  }
+  const safeOrder = Math.max(0, Math.round(safeOrderRaw));
+
+  const parsedWidth = parseOptionalPositiveDimension(width, "Image width");
+  const parsedHeight = parseOptionalPositiveDimension(height, "Image height");
+
+  const uploaded = await uploadFn({
     file,
     category: "product",
     customName: `product-${productRow.slug || productId}`,
   });
 
-  const safeAlt = truncate(altText || productRow.Name || "MotherWood product", 200);
-  const safeOrder = Math.max(0, Math.round(Number(displayOrder) || 1));
+  const safeAlt = truncate(
+    altText || productRow.Name || "MotherWood product",
+    MAX_IMAGE_ALT_TEXT_LENGTH
+  );
+
+  const imageType = isPrimary ? "primary" : "gallery";
 
   try {
+    if (isPrimary) {
+      const existingMap = await listImagesForProducts(tablesDB, [productId]);
+      const existingImages = existingMap.get(productId) || [];
+      for (const img of existingImages) {
+        if (img.imageType === "primary") {
+          await tablesDB.updateRow({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productImagesTableId,
+            rowId: img.$id,
+            data: { imageType: "gallery" },
+          });
+        }
+      }
+    }
+
+    const data = {
+      productId,
+      fileId: uploaded.fileId,
+      imageType,
+      altText: safeAlt || null,
+      displayOrder: safeOrder,
+    };
+    if (parsedWidth !== null) data.width = parsedWidth;
+    if (parsedHeight !== null) data.height = parsedHeight;
+
     const row = await tablesDB.createRow({
       databaseId: appwriteConfig.databaseId,
       tableId: appwriteConfig.productImagesTableId,
       rowId: ID.unique(),
-      data: {
-        productId,
-        fileId: uploaded.fileId,
-        imageType: isPrimary ? "primary" : "gallery",
-        altText: safeAlt || null,
-        displayOrder: safeOrder,
-      },
+      data,
     });
-    return {
-      $id: row.$id,
-      productId: row.productId,
-      fileId: row.fileId,
-      imageType: row.imageType,
-      isPrimary: row.imageType === "primary",
-      altText: row.altText || "",
-      displayOrder: Number(row.displayOrder ?? 0),
-      url: uploaded.url,
-    };
+    return mapProductImageToDto(row);
   } catch (error) {
     try {
-      await deleteMediaFile(uploaded.fileId);
+      await deleteFileFn(uploaded.fileId);
     } catch {
       // Ignore cleanup error
     }
     throw error;
   }
+}
+
+export async function updateAdminProductImage({
+  productId,
+  imageRowId,
+  altText,
+  displayOrder,
+  isPrimary,
+  width,
+  height,
+  tablesDBOverride = null,
+}) {
+  const tablesDB = tablesDBOverride || getAppwriteServer().tablesDB;
+
+  let existing;
+  try {
+    existing = await tablesDB.getRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.productImagesTableId,
+      rowId: imageRowId,
+    });
+  } catch (error) {
+    if (error?.code === 404) {
+      const err = new Error("Product image not found.");
+      err.statusCode = 404;
+      throw err;
+    }
+    throw error;
+  }
+
+  if (!productId || existing.productId !== productId) {
+    const err = new Error("Product image does not belong to this product.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const data = {};
+
+  if (altText !== undefined) {
+    const trimmed = String(altText || "").trim();
+    data.altText = trimmed ? truncate(trimmed, MAX_IMAGE_ALT_TEXT_LENGTH) : null;
+  }
+
+  if (displayOrder !== undefined) {
+    const parsedOrder = Number(displayOrder);
+    if (!Number.isFinite(parsedOrder)) {
+      const err = new Error("Display order must be an integer.");
+      err.statusCode = 400;
+      throw err;
+    }
+    data.displayOrder = Math.max(0, Math.round(parsedOrder));
+  }
+
+  if (width !== undefined) {
+    data.width = parseOptionalPositiveDimension(width, "Image width");
+  }
+
+  if (height !== undefined) {
+    data.height = parseOptionalPositiveDimension(height, "Image height");
+  }
+
+  if (isPrimary !== undefined) {
+    const makePrimary = Boolean(isPrimary);
+    data.imageType = makePrimary ? "primary" : "gallery";
+    if (makePrimary) {
+      const existingMap = await listImagesForProducts(tablesDB, [productId]);
+      const existingImages = existingMap.get(productId) || [];
+      for (const img of existingImages) {
+        if (img.$id !== imageRowId && img.imageType === "primary") {
+          await tablesDB.updateRow({
+            databaseId: appwriteConfig.databaseId,
+            tableId: appwriteConfig.productImagesTableId,
+            rowId: img.$id,
+            data: { imageType: "gallery" },
+          });
+        }
+      }
+    }
+  }
+
+  if (Object.keys(data).length === 0) {
+    return mapProductImageToDto(existing);
+  }
+
+  const updated = await tablesDB.updateRow({
+    databaseId: appwriteConfig.databaseId,
+    tableId: appwriteConfig.productImagesTableId,
+    rowId: imageRowId,
+    data,
+  });
+
+  return mapProductImageToDto(updated);
 }
 
 export async function removeAdminProductImage({
