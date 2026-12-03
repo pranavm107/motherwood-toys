@@ -45,6 +45,12 @@ function sanitizeScalarField(key, value) {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
 
+  // Generated 12-char hex correlation IDs can occasionally contain 10+ digits;
+  // do not misclassify them as phone numbers while still checking all other secrets.
+  if (key === "requestId" && /^[0-9a-f]{12}$/i.test(trimmed)) {
+    return trimmed;
+  }
+
   if (SENSITIVE_PATTERN.test(trimmed)) {
     return "[REDACTED]";
   }
