@@ -8,6 +8,9 @@ export const metadata = {
   title: "Workshops",
   description:
     "Hands-on woodworking and carpentry workshops for kids and families by MotherWood Toys.",
+  alternates: {
+    canonical: "/workshops",
+  },
 };
 
 async function WorkshopsListContent() {

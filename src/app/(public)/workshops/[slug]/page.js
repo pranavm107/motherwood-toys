@@ -94,6 +94,10 @@ export async function generateMetadata({ params }) {
   if (!workshop) {
     return {
       title: "Workshop Not Found",
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
 
@@ -105,6 +109,9 @@ export async function generateMetadata({ params }) {
   return {
     title: workshop.title,
     description,
+    alternates: {
+      canonical: `/workshops/${workshop.slug}`,
+    },
     openGraph: {
       title: `${workshop.title} — ${SITE_CONFIG.name}`,
       description,
@@ -118,6 +125,12 @@ export async function generateMetadata({ params }) {
             ],
           }
         : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${workshop.title} — ${SITE_CONFIG.name}`,
+      description,
+      ...(workshop.imageUrl ? { images: [workshop.imageUrl] } : {}),
     },
   };
 }

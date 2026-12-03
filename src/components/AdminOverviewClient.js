@@ -111,8 +111,8 @@ export default function AdminOverviewClient() {
         stats.totalProducts === null || stats.totalProducts === undefined
           ? "Temporarily unavailable"
           : stats.publishedProducts !== null && stats.publishedProducts !== undefined
-            ? `${stats.publishedProducts} published · ${stats.draftProducts} drafts`
-            : "Live count from products table",
+            ? `Products managed in your catalogue · ${stats.publishedProducts} published · ${stats.draftProducts} drafts`
+            : "Products managed in your catalogue",
       icon: Package,
       href: "/admin/products",
     },
@@ -122,7 +122,7 @@ export default function AdminOverviewClient() {
       sub:
         stats.productImages === null || stats.productImages === undefined
           ? "Temporarily unavailable"
-          : "Rows in product_images table",
+          : "Product images uploaded",
       icon: ImageIcon,
       href: "/admin/products",
     },
@@ -132,7 +132,7 @@ export default function AdminOverviewClient() {
       sub:
         stats.mediaFiles === null || stats.mediaFiles === undefined
           ? "Temporarily unavailable"
-          : "Stored in motherwood_media",
+          : "Files in your media library",
       icon: HardDrive,
       href: "/admin/products",
     },
@@ -142,7 +142,7 @@ export default function AdminOverviewClient() {
       sub:
         stats.enquiries === null || stats.enquiries === undefined
           ? "Temporarily unavailable"
-          : "Rows in enquiries table",
+          : "Customer enquiries received",
       icon: MessageSquare,
       href: null,
     },
@@ -152,7 +152,7 @@ export default function AdminOverviewClient() {
       sub:
         stats.workshops === null || stats.workshops === undefined
           ? "Temporarily unavailable"
-          : "Rows in workshops table",
+          : "Workshops managed",
       icon: Calendar,
       href: null,
     },
@@ -227,14 +227,14 @@ export default function AdminOverviewClient() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Recent Appwrite Products */}
-        <div className="rounded-2xl border border-[#E6DDD0] bg-white p-6 lg:col-span-7">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-serif text-xl text-[#35251D]">
               Products in Appwrite
             </h2>
             <Link
               href="/admin/products"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#405B45] hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#405B45] hover:underline"
             >
               Open Products
               <ArrowRight className="h-3.5 w-3.5" />
@@ -263,17 +263,17 @@ export default function AdminOverviewClient() {
               {recentProducts.map((p) => (
                 <li
                   key={p.$id}
-                  className="flex items-center justify-between gap-3 py-3 text-sm"
+                  className="flex flex-col gap-2 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-[#35251D]">
+                  <div className="min-w-0 flex-1">
+                    <p className="wrap-break-word font-medium text-[#35251D] sm:truncate">
                       {p.name}
                     </p>
-                    <p className="text-xs text-[#6B5A4E]">
+                    <p className="wrap-break-word text-xs text-[#6B5A4E]">
                       {p.code} · {p.category}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-3">
                     <span className="font-serif text-sm text-[#35251D]">
                       ₹{Number(p.price || 0).toLocaleString("en-IN")}
                     </span>
@@ -294,7 +294,7 @@ export default function AdminOverviewClient() {
         </div>
 
         {/* Official Catalogue Reference */}
-        <div className="rounded-2xl border border-[#E6DDD0] bg-white p-6 lg:col-span-5">
+        <div className="min-w-0 rounded-2xl border border-[#E6DDD0] bg-white p-4 sm:p-6 lg:col-span-5">
           <h2 className="font-serif text-xl text-[#35251D]">
             Official 8-Product Catalogue
           </h2>
@@ -306,12 +306,12 @@ export default function AdminOverviewClient() {
             {OFFICIAL_PRODUCTS.map((item) => (
               <li
                 key={item.code}
-                className="flex items-center justify-between rounded-xl bg-[#F8F5EF] px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-xl bg-[#F8F5EF] px-3 py-2"
               >
-                <span className="font-medium text-[#35251D]">
+                <span className="min-w-0 flex-1 wrap-break-word font-medium text-[#35251D]">
                   {item.code} · {item.name}
                 </span>
-                <span className="font-semibold text-[#405B45]">
+                <span className="shrink-0 font-semibold text-[#405B45]">
                   {item.currency}
                   {item.price.toLocaleString("en-IN")}
                 </span>

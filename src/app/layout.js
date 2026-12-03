@@ -1,10 +1,5 @@
-import { Suspense } from "react";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import FloatingWhatsApp from "@/components/FloatingWhatsApp";
-import AnnouncementBanner from "@/components/AnnouncementBanner";
 import { SiteSettingsProvider } from "@/components/SiteSettingsProvider";
 import { MotionProvider } from "@/components/MotionPrimitives";
 import { SITE_CONFIG } from "@/config/site";
@@ -40,13 +35,20 @@ export async function generateMetadata() {
 
   return {
     metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+      process.env.NEXT_PUBLIC_SITE_URL || "https://motherwood-toys.vercel.app"
     ),
     title: {
       default: title,
       template: `%s | ${settings.business_name || SITE_CONFIG.name}`,
     },
     description,
+    alternates: {
+      canonical: "/",
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
       title: ogTitle,
       description: ogDescription,
@@ -78,15 +80,7 @@ export default async function RootLayout({ children }) {
     >
       <body className="flex min-h-full flex-col bg-[#F8F5EF] text-[#252821]">
         <SiteSettingsProvider initialSettings={settings}>
-          <MotionProvider>
-            <AnnouncementBanner />
-            <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <Suspense fallback={null}>
-              <FloatingWhatsApp />
-            </Suspense>
-          </MotionProvider>
+          <MotionProvider>{children}</MotionProvider>
         </SiteSettingsProvider>
       </body>
     </html>
